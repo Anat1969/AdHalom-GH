@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>עד הלום · שער הכניסה לאשדוד</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{
+  --ink:#111;--ink2:#555;--ink3:#8a8a8a;--line:#ececec;--bg:#fff;--soft:#f6f5f2;
+  --sea:#3a6e8c;--nahal:#7f9a45;--shefech:#b5643a;--dune:#b8955a;
+  --bad:#c0392b;--good:#2e7d4f;--mark:#fff1a8;
+  --f1:13px;--f2:16px;--f3:26px;--f4:42px;--f5:68px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:Heebo,system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:var(--f2);line-height:1.55;overflow:hidden}
+b,strong{font-weight:700}
+mark{background:var(--mark);color:inherit;padding:0 .15em}
+.bad{color:var(--bad)}.good{color:var(--good)}
+button{font:inherit;cursor:pointer;border:0;background:var(--soft);color:var(--ink);padding:.5em .9em;border-radius:0;transition:background .15s,box-shadow .15s,transform .1s}
+button:hover{background:#ebe9e3;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+button:active{transform:translateY(1px)}
+button.on{background:var(--ink);color:#fff}
+
+/* top bar */
+header{position:fixed;inset:0 0 auto 0;height:56px;display:flex;align-items:center;gap:18px;padding:0 20px;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);z-index:50;box-shadow:0 1px 0 var(--line)}
+.logo{width:36px;height:36px;padding:0;display:grid;place-items:center;background:var(--ink);position:relative}
+.logo svg{width:22px;height:22px}
+.appname{font-weight:800;font-size:17px;white-space:nowrap;cursor:pointer;background:none;padding:0}
+.appname:hover{background:none;box-shadow:none}
+.appname span{font-weight:300;color:var(--ink2)}
+nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1}
+nav button{background:none;font-size:14.5px;white-space:nowrap;display:flex;align-items:center;gap:6px;color:var(--ink2)}
+nav button svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6}
+nav button.on{background:none;color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink)}
+.sync{font-size:12px;color:var(--ink3);white-space:nowrap}
+.sync i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--good);margin-left:5px}
+.menu{position:absolute;top:44px;right:0;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.15);display:none;flex-direction:column;min-width:220px;z-index:60}
+.menu.open{display:flex}
+.menu button{background:#fff;text-align:right;padding:.75em 1em}
+.menu button:hover{background:var(--soft)}
+
+main{position:absolute;inset:56px 0 0 0;overflow:hidden}
+section.page{position:absolute;inset:0;overflow-y:auto;padding:28px 40px 40px;display:none}
+section.page.on{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.eyebrow{font-size:var(--f1);letter-spacing:.18em;color:var(--ink3);margin-bottom:6px}
+h1{font-size:var(--f4);line-height:1.1;font-weight:800;margin-bottom:10px}
+h2{font-size:var(--f3);line-height:1.2;font-weight:700;margin-bottom:8px}
+h3{font-size:var(--f2);font-weight:700;margin-bottom:4px}
+.lead{font-size:18px;color:var(--ink2);max-width:62ch}
+.src{font-size:12px;color:var(--ink3)}
+.src a{color:var(--ink3)}
+.tag{display:inline-block;font-size:11.5px;padding:1px 8px;background:var(--soft);color:var(--ink2);margin-inline-start:6px;vertical-align:middle;white-space:nowrap}
+.tag.fact{background:#e7f1ea;color:var(--good)}.tag.est{background:#fff6d6;color:#8a6d00}.tag.asm{background:#f3e9e4;color:#9a4b2b}.tag.gap{background:#fbe6e3;color:var(--bad)}
+.grid-phi{display:grid;grid-template-columns:1.618fr 1fr;gap:36px}
+.card{background:var(--soft);padding:18px 20px}
+.kpi{display:flex;gap:28px;flex-wrap:wrap;margin:18px 0}
+.kpi div{min-width:120px}
+.kpi b{display:block;font-size:var(--f3);line-height:1.1}
+.kpi span{font-size:13px;color:var(--ink2)}
+
+/* cover */
+#cover{padding:0}
+.cover{position:relative;height:100%;min-height:560px;background:#222 url(img/hero.jpg) center/cover no-repeat;color:#fff;display:flex;align-items:flex-end}
+.cover::before{content:"";position:absolute;inset:0;background:linear-gradient(270deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.72) 100%),linear-gradient(0deg,rgba(0,0,0,.55),rgba(0,0,0,0) 45%)}
+.cover-in{position:relative;width:100%;padding:0 6vw 7vh;display:grid;grid-template-columns:1fr 1.618fr;gap:40px;align-items:end}
+.cover h1{font-size:var(--f5);letter-spacing:-.01em;margin:0}
+.cover .sub{font-size:var(--f3);font-weight:300;margin:6px 0 18px}
+.cover p{max-width:46ch;font-size:17px;color:#eee}
+.haiku{font-weight:300;font-size:18px;line-height:1.8;color:#f3f3f3;border-right:2px solid var(--shefech);padding-right:16px;align-self:end}
+.cover .ctas{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap}
+.cover .ctas button{background:rgba(255,255,255,.14);color:#fff;backdrop-filter:blur(4px)}
+.cover .ctas button.primary{background:#fff;color:#111}
+.elements{display:flex;gap:6px;margin-top:16px}
+.elements i{width:28px;height:4px;display:block}
+
+/* vision */
+.dna{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0 26px}
+.el{padding:16px;background:var(--soft);border-top:4px solid var(--c);cursor:pointer;transition:transform .2s,box-shadow .2s}
+.el:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,.08)}
+.el .n{font-size:var(--f3);font-weight:800;color:var(--c)}
+.el .k{font-size:13px;color:var(--ink2)}
+.el p{font-size:14px;margin-top:6px}
+.gallery{display:grid;grid-template-columns:1.618fr 1fr 1fr;gap:10px}
+.gallery figure{position:relative;overflow:hidden;background:#ddd;cursor:zoom-in}
+.gallery img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}
+.gallery figure:hover img{transform:scale(1.04)}
+.gallery figcaption{position:absolute;inset:auto 0 0 0;padding:8px 12px;color:#fff;font-size:13px;background:linear-gradient(0deg,rgba(0,0,0,.6),transparent)}
+.alts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+.alts .alt{background:var(--soft)}
+.alts img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block}
+.alts .alt div{padding:10px 12px;font-size:14px}
+.alts .alt.lead-alt{box-shadow:inset 0 -3px 0 var(--shefech)}
+.quote{font-size:22px;font-weight:300;line-height:1.5;border-right:3px solid var(--ink);padding:4px 18px 4px 0;margin:18px 0}
+
+/* map */
+#map{height:calc(100vh - 56px - 160px);min-height:380px;background:#eee}
+.map-wrap{display:grid;grid-template-columns:1.618fr 1fr;gap:28px}
+.legend li{list-style:none;display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:14.5px}
+.legend li i{flex:0 0 12px;height:12px;border-radius:50%;margin-top:6px;background:var(--c)}
+.leaflet-container{font-family:Heebo,sans-serif}
+
+/* 3d */
+#three{position:relative;height:calc(100vh - 56px - 150px);min-height:380px;background:linear-gradient(#dfe9f0,#f6f5f2)}
+#three canvas{display:block}
+.three-ui{position:absolute;top:12px;right:12px;display:flex;flex-direction:column;gap:6px}
+.three-ui button{background:rgba(255,255,255,.9);font-size:13.5px;text-align:right;display:flex;align-items:center;gap:8px}
+.three-ui button i{width:10px;height:10px;background:var(--c);display:inline-block}
+.three-ui button.off{opacity:.45}
+.three-note{position:absolute;bottom:10px;right:12px;font-size:12px;color:var(--ink2);background:rgba(255,255,255,.85);padding:4px 10px}
+
+/* quotes */
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{padding:9px 12px;text-align:right;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--ink2);font-weight:500;background:var(--soft)}
+td.lbl{font-weight:500;width:22%}
+.calc{display:grid;grid-template-columns:1fr 1.618fr;gap:28px;align-items:center;margin-top:22px}
+input[type=range]{width:100%;accent-color:var(--ink)}
+.bars{display:flex;flex-direction:column;gap:12px}
+.bar{display:grid;grid-template-columns:140px 1fr 120px;gap:12px;align-items:center;font-size:14px}
+.bar .t{height:22px;background:var(--soft);position:relative}
+.bar .t i{position:absolute;inset:0 0 0 auto;background:var(--c);transition:width .3s}
+.bar .t u{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(45deg,transparent 0 5px,rgba(0,0,0,.12) 5px 7px);text-decoration:none}
+
+/* timeline */
+.gantt{position:relative;margin-top:20px}
+.g-head{display:grid;grid-template-columns:220px 1fr;font-size:12px;color:var(--ink3)}
+.g-months{display:grid;position:relative}
+.g-row{display:grid;grid-template-columns:220px 1fr;align-items:center;border-bottom:1px solid var(--line);min-height:40px}
+.g-row .nm{font-size:14px;padding-left:10px}
+.g-row .nm small{display:block;color:var(--ink3);font-size:12px}
+.g-track{position:relative;height:40px}
+.g-bar{position:absolute;top:10px;height:20px;background:var(--c);color:#fff;font-size:11.5px;padding:0 8px;line-height:20px;white-space:nowrap;overflow:hidden}
+.g-bar.range{background:repeating-linear-gradient(90deg,var(--c) 0 6px,transparent 6px 10px);opacity:.45}
+.g-bar.done{background:#9a9a9a}
+.g-today{position:absolute;top:0;bottom:0;width:2px;background:var(--bad)}
+.g-today::after{content:"היום";position:absolute;top:-18px;right:-14px;font-size:11px;color:var(--bad)}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:24px;counter-reset:s}
+.steps div{background:var(--soft);padding:14px;font-size:14px;position:relative}
+.steps div::before{counter-increment:s;content:counter(s);font-size:var(--f3);font-weight:800;display:block;color:var(--ink3)}
+.steps div.cur{background:var(--ink);color:#fff}
+.steps div.cur::before{color:#fff}
+
+/* gaps */
+.gapgrid{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.gap-item{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.gap-item .ic{width:22px;height:22px;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff}
+.ic.ok{background:var(--good)}.ic.no{background:var(--bad)}.ic.half{background:#c9a227}
+
+/* manage */
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
+.col{background:var(--soft);padding:12px;min-height:300px}
+.col h3{display:flex;justify-content:space-between;font-size:14px;color:var(--ink2)}
+.task{background:#fff;padding:10px 12px;margin-top:8px;font-size:14px;box-shadow:0 1px 2px rgba(0,0,0,.06);cursor:grab}
+.task .meta{font-size:12px;color:var(--ink3);margin-top:4px;display:flex;justify-content:space-between;gap:6px}
+.task .acts{display:flex;gap:4px;margin-top:6px}
+.task .acts button{font-size:12px;padding:2px 8px}
+.col.drop{outline:2px dashed var(--ink3)}
+.addrow{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.addrow input,.addrow select,textarea{font:inherit;padding:.5em .7em;border:0;background:var(--soft);min-width:0}
+.addrow input{flex:1}
+.log li{list-style:none;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px;display:grid;grid-template-columns:90px 1fr;gap:10px}
+.log li time{color:var(--ink3);font-size:13px}
+
+/* ask */
+.ask{background:var(--ink);color:#fff;padding:26px 30px}
+.ask h2{color:#fff}
+.ask ol{padding-right:20px;margin-top:10px}
+.ask li{margin:8px 0}
+.copy{margin-top:12px;background:rgba(255,255,255,.12);color:#fff}
+
+/* lightbox */
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;place-items:center;z-index:100;cursor:zoom-out}
+.lb.on{display:grid}
+.lb img{max-width:94vw;max-height:90vh}
+
+/* presentation mode */
+body.present header nav,body.present .sync{display:none}
+.pres-bar{position:fixed;bottom:16px;left:16px;display:none;gap:6px;z-index:70}
+body.present .pres-bar{display:flex}
+.pres-bar button{background:rgba(0,0,0,.75);color:#fff}
+
+@media (max-width:900px){
+  :root{--f4:30px;--f5:44px;--f3:22px}
+  section.page{padding:20px 16px 40px}
+  .grid-phi,.map-wrap,.calc,.gapgrid,.cover-in{grid-template-columns:1fr}
+  .dna{grid-template-columns:1fr 1fr}
+  .gallery,.alts,.board{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr 1fr}
+  .g-head,.g-row{grid-template-columns:120px 1fr}
+  .bar{grid-template-columns:90px 1fr 96px}
+  .appname span{display:none}
+  .sync{display:none}
+  .haiku{display:none}
+  .cover{background-position:72% center}
+  .addrow input{flex:1 1 100%!important}
+}
+@media print{
+  header,.pres-bar{display:none}
+  body{overflow:visible}
+  main{position:static}
+  section.page{display:block!important;position:static;page-break-after:always;overflow:visible}
+  #three,#map{height:420px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div style="position:relative">
+    <button class="logo" id="logoBtn" title="תפריט" aria-label="תפריט">
+      <svg viewBox="0 0 24 24" fill="none"><rect x="5" y="9" width="2.6" height="11" fill="#b5643a"/><rect x="9" y="4" width="2.6" height="16" fill="#b5643a"/><rect x="13" y="7" width="2.6" height="13" fill="#b5643a"/><path d="M2 21c4-3 7-3 10 0s6 3 10 0" stroke="#3a6e8c" stroke-width="1.8"/></svg>
+    </button>
+    <div class="menu" id="menu">
+      <button data-act="present">מצב הצגה למנכ"ל ולראש העיר</button>
+      <button data-act="print">הדפסה או שמירה כ-PDF</button>
+      <button data-act="link">העתקת קישור לשיתוף</button>
+      <button data-act="ask">העתקת נוסח הבקשה לאישור</button>
+      <button data-act="reload">רענון נתונים מהענן</button>
+    </div>
+  </div>
+  <button class="appname" data-go="cover">עד הלום <span>· שער הכניסה לאשדוד</span></button>
+  <nav id="nav"></nav>
+  <div class="sync" id="sync"><i></i>שמור בענן</div>
+</header>
+
+<main>
+
+<!-- 1 cover -->
+<section class="page" id="cover">
+  <div class="cover">
+    <div class="cover-in">
+      <div class="haiku">ים, נחל, דיונה<br>נפגשים בשפך אחד<br>עד הלום, ומכאן</div>
+      <div>
+        <div class="eyebrow" style="color:#ddd">פרויקט אגף אדריכלית העיר · דצמבר 2026</div>
+        <h1>עד הלום</h1>
+        <div class="sub">הנוף נכנס אל העיר</div>
+        <p><b>שער הכניסה הדרומי</b> הופך כיכר תחזוקה לסמל: <b>ים, נחל, שפך ודיונה</b>, ארבעת נכסי הטבע של אשדוד, בחומר אחד.</p>
+        <div class="elements"><i style="background:var(--sea)"></i><i style="background:var(--nahal)"></i><i style="background:var(--shefech)"></i><i style="background:var(--dune)"></i></div>
+        <div class="ctas">
+          <button class="primary" data-go="decision">ההחלטה המבוקשת</button>
+          <button data-go="vision">החזון</button>
+          <button data-act="present">מצב הצגה</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 decision / summary -->
+<section class="page" id="decision">
+  <div class="eyebrow">סיכום מנהלים</div>
+  <h1>מאשרים שלב קונספט, לא התחייבות מלאה</h1>
+  <p class="lead">יש <b>אישור עקרוני</b> של ראש העיר והמנכ"ל מאוקטובר, ו<b>שתי הצעות תכנון</b>.
+  חסר <b>אומדן ביצוע מבוסס</b>, ולכן <mark>ההחלטה הנכונה היא בשלבים</mark>.</p>
+  <div class="kpi">
+    <div><b>~1–1.3 דונם</b><span>שטח התכנון</span></div>
+    <div><b>~2.0 מ' ₪</b><span>אומדן ביצוע ראשוני <span class="tag est">הערכה</span></span></div>
+    <div><b>432,000 ₪</b><span>קסם: תכנון מלא</span></div>
+    <div><b>88,000 ₪</b><span>HQA: שלב קונספט</span></div>
+    <div><b>2–2.5 שנים</b><span>עד סיום ביצוע <span class="tag est">הערכה</span></span></div>
+  </div>
+  <div class="grid-phi">
+    <div class="ask" id="askBox">
+      <h2>הבקשה מהמנכ"ל ומראש העיר</h2>
+      <ol>
+        <li><b>אישור לבחירת משרד מתכנן</b> מבין שתי ההצעות, ולהתקשרות דרך <b>חפ"א</b>.</li>
+        <li><b>אישור מימון שלב א' (קונספט)</b> מהתב"ר ששוריין באגף אדריכלית העיר.</li>
+        <li><b>שער החלטה שני</b> בתום הקונספט: חלופה נבחרת ואומדן ביצוע מבוסס, לפני תכנון מפורט.</li>
+        <li><b>הכרעה על גוף הביצוע</b>: חפ"א או אגף התשתיות, וייעוד מקור תקציבי לביצוע.</li>
+      </ol>
+      <button class="copy" data-act="ask">העתקת הנוסח</button>
+    </div>
+    <div>
+      <h2>למה בשלבים</h2>
+      <p style="font-size:15px">1. <b class="bad">הסיכון:</b> אומדן 2 מ' ₪ אינו מבוסס על תכנון, ושכר המתכנן נגזר ממנו.</p>
+      <p style="font-size:15px;margin-top:8px">2. <b class="good">הפתרון:</b> קונספט קודם, ואז אומדן אמיתי. <b>חשיפה ראשונית נמוכה</b>, וההחלטה הגדולה מתקבלת עם מספרים.</p>
+      <p style="font-size:15px;margin-top:8px">3. <mark><b>תובנה:</b> ההצעות אינן זהות בתכולה</mark>, לכן ההשוואה דורשת יישור לפני בחירה.</p>
+      <p class="src" style="margin-top:14px">מקורות: מיילים 13.10, 19.10, 28.10, 08.11, 30.11, 01.12.2026; הצעות קסם ו-HQA בתיקיית Drive "הכניסה לעיר - עד הלום".</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3 vision -->
+<section class="page" id="vision">
+  <div class="eyebrow">חזון · קונספט · מטרה</div>
+  <h1>זהות עיר נקראת מהנוף</h1>
+  <div class="grid-phi">
+    <div>
+      <p class="lead"><b>המטרה:</b> למתג את אשדוד כעיר של <b>נכסי טבע</b> וגבולות נופיים, ולהכניס אותם אל העיר <b>כבר בשער</b>.</p>
+      <div class="quote">"לא אנדרטה שצופים בה, סף שחוצים אותו."</div>
+    </div>
+    <div class="card" style="font-size:14.5px">
+      <h3>שלושה עקרונות</h3>
+      1. <b>הסף כרצף</b>: קרקע, צמחייה ואור משתנים לאורך הכניסה.<br>
+      2. <b>השם כתשתית</b>: "עד הלום" חרוט בחומר, לא בשלט.<br>
+      3. <b>הים נכנס פנימה</b>: גליות, חול-כחול, ומים שמחזירים אור.
+    </div>
+  </div>
+  <div class="dna" id="dna"></div>
+  <div class="gallery">
+    <figure style="grid-row:span 2"><img src="img/hero.jpg" alt="הדמיית הפסל הסופי"><figcaption>הפסל הסופי: ארבעה יסודות, גוף אחד · הדמיה להמחשה</figcaption></figure>
+    <figure><img src="img/v-double.jpg" alt="הכיכר הכפולה"><figcaption>הכיכר הכפולה: דינמית ויציבה</figcaption></figure>
+    <figure><img src="img/v-material.jpg" alt="קורטן, מים, כורכר"><figcaption>קורטן, מים, כורכר</figcaption></figure>
+    <figure><img src="img/v-identity.jpg" alt="מהנוף לזהות"><figcaption>מהנוף לזהות</figcaption></figure>
+    <figure><img src="img/v-sail.jpg" alt="המפרש והמים"><figcaption>המפרש והמים</figcaption></figure>
+  </div>
+  <h2 style="margin-top:28px">שלוש עוצמות של נוכחות</h2>
+  <div class="alts">
+    <div class="alt"><img src="img/alt-a.jpg" alt="העמוד"><div><b>א · העמוד</b><br>עמוד קורטן בודד, נקודת ציון מינימלית הנראית מהמחלף.</div></div>
+    <div class="alt"><img src="img/alt-b.jpg" alt="הקשת"><div><b>ב · הקשת</b><br>קשת קורטן נמוכה, מחווה של מעבר.</div></div>
+    <div class="alt lead-alt"><img src="img/alt-c.jpg" alt="הנחל"><div><b>ג · הנחל</b> <span class="tag">מוביל</span><br>מפרשי פלדה ונחל מים: הים שנכנס פנימה.</div></div>
+  </div>
+  <p class="src" style="margin-top:12px">מקורות: מצגות Canva "משימה: הכניסה לעיר 6.9.2026", "עד הלום שער הכניסה לאשדוד", "DNA אשדוד ארבעה יסודות". כל התמונות הן הדמיות AI להמחשה, לא תכנון.</p>
+</section>
+
+<!-- 4 location -->
+<section class="page" id="location">
+  <div class="eyebrow">מיקום והקשר</div>
+  <h1>ארבעת נכסי הטבע ברדיוס 6 ק"מ מהשער</h1>
+  <div class="map-wrap">
+    <div id="map"></div>
+    <div>
+      <p style="font-size:15px">הכיכר יושבת ב<b>צומת עד הלום</b>, נקודת המפגש הראשונה של הנכנס מ<b>כביש 4</b>, בין <b>BIG</b>, <b>הרובע המיוחד</b> ו<b>רובע ההייטק</b>.</p>
+      <ul class="legend" id="legend" style="margin-top:12px"></ul>
+      <p class="src" style="margin-top:10px">הצומת, המחלף, הנחל, השפך והחולות: OpenStreetMap <span class="tag fact">עובדה</span>. מיקום הכיכר המדויק בצומת <span class="tag asm">משוער</span>.
+      לפי OSM נקודת הצומת רשומה בתחום <b>מועצה אזורית באר טוביה</b>: <span class="tag gap">לאמת שיפוט ובעלות</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- 5 3d -->
+<section class="page" id="model">
+  <div class="eyebrow">מודל תלת־ממד · סכמטי</div>
+  <h1>להקיף את השער לפני שבונים אותו</h1>
+  <div id="three">
+    <div class="three-ui" id="threeUi"></div>
+    <div class="three-note">גרירה לסיבוב · גלגלת לזום · מודל סכמטי לפי ההדמיות, לא תכנון. קוטר הכיכר משוער כ-36 מ' (כדונם).</div>
+  </div>
+</section>
+
+<!-- 6 quotes -->
+<section class="page" id="quotes">
+  <div class="eyebrow">הצעות מחיר · מה כן ומה לא</div>
+  <h1>שתי הצעות, שתי תכולות שונות</h1>
+  <p class="lead">ב-<b>2 מ' ₪</b> ביצוע, קסם עולה <b>432 אלף</b> ו-HQA כ-<b>328 אלף</b>.
+  אבל <mark>HQA לא כוללת יועצים הנדסיים</mark>, וקסם כן.</p>
+  <table style="margin-top:16px">
+    <thead><tr><th></th><th>קסם אדריכלים (KSM)</th><th>HQ Architects (HQA)</th></tr></thead>
+    <tbody>
+      <tr><td class="lbl">תאריך ופנייה</td><td>26.10.2026, אל מנכ"ל חפ"א</td><td>29.11.2026, אל אדריכלית העיר</td></tr>
+      <tr><td class="lbl">שטח</td><td>כדונם, "כיכר הכניסה"</td><td>כ-1.3 דונם, "מרחב ציבורי" בצומת</td></tr>
+      <tr><td class="lbl">מבנה השכר</td><td><b>432,000 ₪ + מע"מ</b> סכום קבוע, על בסיס אומדן ביצוע 2 מ' ₪</td><td><b>שלב א': 88,000 ₪ + מע"מ</b> · <b>שלב ב': 12%</b> מעלות הביצוע</td></tr>
+      <tr><td class="lbl">היתר בנייה</td><td>+35,000 ₪ + מע"מ אם יידרש</td><td class="bad">לא כלול, בהתקשרות נפרדת</td></tr>
+      <tr><td class="lbl">תכולה</td><td class="good">רב־תחומית: אדריכלות ונוף, קונסטרוקציה, גינון והשקיה, תשתיות וניקוז, חשמל ותאורה, נגישות ובטיחות, קרקע וביסוס, מזרקות ומים, מפרטים וכתבי כמויות</td><td>נוף: קונספט עד 3 חלופות ו-3 סבבים, תכנון מפורט, מכרז, ליווי ופיקוח עליון. <span class="bad">לא כולל: מדידות, סקר עצים, קונסטרוקציה, תשתיות, חשמל ותאורה, ייצור אמנות, הדמיות פוטו־ריאליסטיות</span></td></tr>
+      <tr><td class="lbl">לוח זמנים</td><td class="bad">לא צוין</td><td>שלב א' 4–5.5 חודשים · שלב ב' 16–24 חודשים</td></tr>
+      <tr><td class="lbl">על חשבון המזמין</td><td>מדידה טופוגרפית, קידוחי קרקע, אגרות, מנהל פרויקט</td><td>מדידה, יועצים, אגרות, ניהול יועצים</td></tr>
+      <tr><td class="lbl">אבני דרך</td><td class="bad">לא פורטו</td><td>א': 25/35/40% · ב': 15/20/25/15/15/10%</td></tr>
+      <tr><td class="lbl">תוקף</td><td class="bad">לא צוין</td><td>30 יום, עד <b>29.12.2026</b> <span class="tag gap">דחוף</span></td></tr>
+      <tr><td class="lbl">יתרון</td><td>משרד מקומי, ניסיון משותף בעיר, <b>תכולה מלאה במחיר אחד</b></td><td><b>חשיפה ראשונית נמוכה</b>, שער החלטה אחרי קונספט</td></tr>
+    </tbody>
+  </table>
+  <div class="calc">
+    <div>
+      <h2>מחשבון: אם הביצוע יעלה</h2>
+      <div style="font-size:var(--f4);font-weight:800" id="execVal">2.0 מ' ₪</div>
+      <input type="range" id="exec" min="1000000" max="5000000" step="100000" value="2000000">
+      <p class="src">שכר HQA בשלב ב' עולה עם הביצוע. קסם קבוע לתכולה שהוגדרה. החלק המקווקו: יועצים שאינם בהצעת HQA, <b>לא מתומחרים</b>.</p>
+    </div>
+    <div class="bars" id="bars"></div>
+  </div>
+  <p class="src" style="margin-top:14px">מקורות: הצעת קסם (מייל רועי לוין 28.10.2026 ומייל ענת 08.11.2026); הצעת HQA (מייל דני ליטאי 30.11.2026). הסכומים לפני מע"מ.</p>
+</section>
+
+<!-- 7 timeline -->
+<section class="page" id="timeline">
+  <div class="eyebrow">תהליך · זמנים</div>
+  <h1>החלטה עכשיו, שער פתוח בסוף 2028</h1>
+  <p class="lead">לוח זמנים לפי HQA, בהנחה של <b>אישור בדצמבר 2026</b>. <span class="tag asm">הנחה</span> הקווקוו מסמן טווח.</p>
+  <div class="gantt" id="gantt"></div>
+  <div class="steps" id="steps">
+    <div class="done">חזון והדמיות<br><small>ספטמבר–אוקטובר 2026</small></div>
+    <div>אישור עקרוני<br><small>ראש העיר והמנכ"ל, אוקטובר</small></div>
+    <div class="cur">הצעות והחלטה<br><small>עכשיו</small></div>
+    <div>קונספט ואומדן<br><small>שער החלטה שני</small></div>
+    <div>תכנון, מכרז, ביצוע</div>
+  </div>
+</section>
+
+<!-- 8 gaps -->
+<section class="page" id="gaps">
+  <div class="eyebrow">בדיקה · מה כן ומה לא</div>
+  <h1>שבעה פערים לסגור לפני ההתחייבות</h1>
+  <div class="gapgrid">
+    <div><h2>מה קיים</h2><div id="haveList"></div></div>
+    <div><h2>מה חסר</h2><div id="missList"></div></div>
+  </div>
+</section>
+
+<!-- 9 manage -->
+<section class="page" id="manage">
+  <div class="eyebrow">ניהול ומעקב · נשמר בענן</div>
+  <h1>מה הצעד הבא, ומי מחזיק בו</h1>
+  <div class="addrow">
+    <input id="newTask" placeholder="משימה חדשה">
+    <input id="newOwner" placeholder="אחראי" style="flex:0 0 140px">
+    <input id="newDue" type="date" style="flex:0 0 160px">
+    <button id="addTask">הוספה</button>
+  </div>
+  <div class="board" id="board"></div>
+  <div class="grid-phi" style="margin-top:28px">
+    <div>
+      <h2>יומן החלטות</h2>
+      <ul class="log" id="log"></ul>
+      <div class="addrow"><input id="newDec" placeholder="החלטה או אירוע חדש"><input id="newDecDate" type="date" style="flex:0 0 160px"><button id="addDec">רישום</button></div>
+    </div>
+    <div class="card">
+      <h3>אנשי קשר בפרויקט</h3>
+      <p style="font-size:14px;line-height:1.9">אילן בן-עדי · מנכ"ל העירייה<br>איאד · מהנדס העיר<br>עמית אלגמיל · מנכ"ל חפ"א<br>רועי לוין · קסם אדריכלים<br>חמי גרא, דני ליטאי · HQA</p>
+      <p class="src">מתוך תכתובת המייל.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<div class="pres-bar"><button id="prev">הקודם</button><button id="next">הבא</button><button id="exitPres">יציאה</button></div>
+<div class="lb" id="lb"><img alt=""></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* ---------- data ---------- */
+const PAGES=[
+ ['cover','כריכה','<path d="M3 12l9-8 9 8M5 10v10h14V10"/>'],
+ ['decision','ההחלטה','<path d="M5 12l4 4 10-10"/>'],
+ ['vision','חזון','<circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/>'],
+ ['location','מיקום','<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'],
+ ['model','תלת־ממד','<path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 12l9-5M12 12v10M12 12L3 7"/>'],
+ ['quotes','עלויות','<path d="M4 20h16M7 16V9M12 16V5M17 16v-4"/>'],
+ ['timeline','זמנים','<rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/>'],
+ ['gaps','פערים','<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>'],
+ ['manage','ניהול','<path d="M4 6h16M4 12h10M4 18h7"/>'],
+];
+const ELEMENTS=[
+ {k:'sea',n:'ים',e:'מים · מאגר',c:'var(--sea)',hex:0x3a6e8c,t:'הגבול המערבי, היסוד המקבל. ברכת ההשתקפות.'},
+ {k:'nahal',n:'נחל',e:'אוויר · זרימה',c:'var(--nahal)',hex:0x7f9a45,t:'המסדרון האקולוגי. הזרם החי החוצה את הכיכר.'},
+ {k:'shefech',n:'שפך',e:'אש · מפגש',c:'var(--shefech)',hex:0xb5643a,t:'מתוק פוגש מלוח. עמודי הקורטן, "אש קפואה".'},
+ {k:'dune',n:'דיונה',e:'אדמה · התקרקעות',c:'var(--dune)',hex:0xb8955a,t:'כורכר, שורש וזיכרון. גבעות הכורכר, גוף הכיכר.'},
+];
+const HAVE=[
+ ['ok','<b>חזון וקונספט</b> מגובשים: ארבעה יסודות, שלוש חלופות, חלופה מובילה.'],
+ ['ok','<b>הדמיות</b> להצגה, ומצגות בקנבה.'],
+ ['ok','<b>אישור עקרוני</b> של המנכ"ל וראש העיר (13–19.10.2026).'],
+ ['ok','<b>שתי הצעות תכנון</b>: קסם (28.10) ו-HQA (30.11).'],
+ ['ok','<b>מסלול התקשרות</b> מוצע דרך חפ"א, ו<b>תב"ר לתכנון</b> ששוריין באגף.'],
+ ['half','<b>אומדן ביצוע</b> של כ-2 מ\' ₪, ראשוני בלבד ממשרד קסם.'],
+];
+const MISS=[
+ ['no','<b>אומדן ביצוע מבוסס</b>: נשאל מ-HQA ב-01.12, טרם התקבל.'],
+ ['no','<b>יישור תכולה</b> בין ההצעות: יועצי הנדסה, חשמל ותאורה אינם ב-HQA.'],
+ ['no','<b>מקור תקציב לביצוע</b> וגוף מבצע: חפ"א או אגף התשתיות.'],
+ ['no','<b>שיפוט ובעלות קרקע</b>, ותיאום מול כביש 4 (נתיבי ישראל). <span class="tag asm">לבדוק</span>'],
+ ['no','<b>מדידה טופוגרפית</b> ותשתיות קיימות: בשתי ההצעות על חשבון העירייה.'],
+ ['half','<b>מיפוי היסודות</b> אינו אחיד בין המצגות: נחל ושפך מוחלפים בין אוויר לאש.'],
+ ['half','<b>לוח זמנים ואבני דרך</b> חסרים בהצעת קסם, ותוקף HQA פג ב-29.12.'],
+];
+const SEED_TASKS=[
+ ['לקבל אומדן ביצוע ולו"ז מ-HQA','ענת','2026-12-10','doing'],
+ ['לבקש מקסם פירוק שלבים (קונספט/מפורט) ותוקף ההצעה','ענת','2026-12-10','todo'],
+ ['טבלת יישור תכולה: יועצים שאינם ב-HQA ועלותם','ענת','2026-12-14','todo'],
+ ['לאמת גבול שיפוט ובעלות, ותיאום מול נתיבי ישראל','מחלקת מדידות','2026-12-17','todo'],
+ ['להזמין מדידה טופוגרפית ותשתיות קיימות','חפ"א','2027-01-05','todo'],
+ ['החלטה על גוף הביצוע: חפ"א או אגף התשתיות','מנכ"ל','2026-12-20','todo'],
+ ['לאשר מספר תב"ר ותקציב לשלב א\'','ענת','2026-12-14','todo'],
+ ['ליישר את מיפוי ארבעת היסודות בכל המצגות','ענת','2026-12-08','todo'],
+ ['לקבוע פגישה עם המנכ"ל וראש העיר','ענת','2026-12-12','doing'],
+ ['חזון, קונספט והדמיות','ענת','2026-10-12','done'],
+ ['קבלת שתי הצעות תכנון','ענת','2026-11-30','done'],
+];
+const SEED_LOG=[
+ ['2026-10-13','ענת שולחת למנכ"ל את הכיוון העיצובי, והוא מעביר לראש העיר.'],
+ ['2026-10-13','יחיאל: "אפשר להתקדם לתקצוב ותכנון".'],
+ ['2026-10-19','המנכ"ל: לאחר אישור ראש העיר, להתקדם תוך שמירה על נוהלי התקשרות ותקצוב.'],
+ ['2026-10-28','התקבלה הצעת קסם: 432,000 ₪ + מע"מ.'],
+ ['2026-11-08','נשלחה למנכ"ל בקשה לאישור עקרוני: מימון מתב"ר והתקשרות דרך חפ"א.'],
+ ['2026-11-30','התקבלה הצעת HQA: 88,000 ₪ לשלב א\', 12% לשלב ב\'.'],
+ ['2026-12-01','ענת ביקשה מ-HQA אומדן ביצוע ולו"ז; דני: ייבדק עם חמי ומתן.'],
+];
+const ASK_TEXT=`הנדון: כיכר הכניסה לעיר בצומת עד הלום – בקשה לאישור המשך
+
+אילן ויחיאל שלום,
+בהמשך לאישורכם העקרוני מאוקטובר, התקבלו שתי הצעות תכנון: קסם אדריכלים (432,000 ₪ + מע"מ, תכנון רב־תחומי מלא) ו-HQ Architects (88,000 ₪ + מע"מ לשלב הקונספט, ו-12% מעלות הביצוע לתכנון המפורט).
+אומדן הביצוע הראשוני הוא כ-2,000,000 ₪, ועדיין אינו מבוסס על תכנון.
+
+אני מבקשת:
+1. אישור לבחירת משרד מתכנן ולהתקשרות דרך חפ"א.
+2. אישור מימון שלב הקונספט מהתב"ר ששוריין באגף אדריכלית העיר.
+3. שער החלטה שני בתום הקונספט: חלופה נבחרת ואומדן ביצוע מבוסס, לפני תכנון מפורט.
+4. הכרעה על גוף הביצוע, חפ"א או אגף התשתיות, וייעוד מקור תקציבי לביצוע.
+
+הפרויקט ממתג את אשדוד כעיר של נכסי טבע: ים, נחל, שפך ודיונה, כבר בשער הכניסה.
+
+בברכה,
+ענת`;
+
+/* ---------- navigation ---------- */
+const nav=document.getElementById('nav');
+PAGES.slice(1).forEach(([id,label,icon])=>{
+  const b=document.createElement('button');b.dataset.go=id;
+  b.innerHTML=`<svg viewBox="0 0 24 24">${icon}</svg>${label}`;nav.appendChild(b);
+});
+let cur='cover';const inited={};
+function go(id){
+  if(!document.getElementById(id))id='cover';
+  cur=id;
+  document.querySelectorAll('section.page').forEach(s=>s.classList.toggle('on',s.id===id));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===id));
+  if(location.hash.slice(1)!==id)history.replaceState(null,'','#'+id);
+  if(id==='location'&&!inited.map){inited.map=1;initMap()}
+  if(id==='location'&&window._map)setTimeout(()=>_map.invalidateSize(),50);
+  if(id==='model'&&!inited.three){inited.three=1;import('./model3d.js').then(m=>m.init(ELEMENTS))}
+}
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);closeMenu();}
+  const a=e.target.closest('[data-act]');if(a){act(a.dataset.act);closeMenu();}
+  const f=e.target.closest('.gallery figure');if(f){lb.querySelector('img').src=f.querySelector('img').src;lb.classList.add('on')}
+});
+const lb=document.getElementById('lb');lb.onclick=()=>lb.classList.remove('on');
+const menu=document.getElementById('menu');
+document.getElementById('logoBtn').onclick=e=>{e.stopPropagation();menu.classList.toggle('open')};
+function closeMenu(){menu.classList.remove('open')}
+document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&!e.target.closest('#logoBtn'))closeMenu()});
+function toast(t){const s=document.getElementById('sync');s.innerHTML='<i></i>'+t;setTimeout(()=>s.innerHTML='<i></i>שמור בענן',2200)}
+function act(a){
+  if(a==='present'){document.body.classList.add('present');document.documentElement.requestFullscreen?.().catch(()=>{});}
+  if(a==='print'){PAGES.forEach(p=>{if(p[0]==='location'&&!inited.map){inited.map=1;initMap()}});setTimeout(()=>print(),400)}
+  if(a==='link'){navigator.clipboard.writeText(location.href.split('#')[0]);toast('הקישור הועתק')}
+  if(a==='ask'){navigator.clipboard.writeText(ASK_TEXT);toast('הנוסח הועתק')}
+  if(a==='reload'){load()}
+}
+const order=PAGES.map(p=>p[0]);
+function step(d){const i=order.indexOf(cur);go(order[Math.max(0,Math.min(order.length-1,i+d))])}
+document.getElementById('prev').onclick=()=>step(-1);
+document.getElementById('next').onclick=()=>step(1);
+document.getElementById('exitPres').onclick=()=>{document.body.classList.remove('present');document.fullscreenElement&&document.exitFullscreen()};
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,textarea'))return;
+  if(e.key==='ArrowLeft')step(1);if(e.key==='ArrowRight')step(-1);
+  if(e.key==='Escape')document.body.classList.remove('present');
+});
+
+/* ---------- vision ---------- */
+document.getElementById('dna').innerHTML=ELEMENTS.map(x=>`<div class="el" style="--c:${x.c}" data-go="model"><div class="n">${x.n}</div><div class="k">${x.e}</div><p>${x.t}</p></div>`).join('');
+
+/* ---------- gaps ---------- */
+const sym={ok:'✓',no:'!',half:'~'};
+const gl=(arr)=>arr.map(([s,t])=>`<div class="gap-item"><span class="ic ${s}">${sym[s]}</span><div>${t}</div></div>`).join('');
+document.getElementById('haveList').innerHTML=gl(HAVE);
+document.getElementById('missList').innerHTML=gl(MISS);
+
+/* ---------- calculator ---------- */
+const fmt=n=>Math.round(n).toLocaleString('he-IL')+' ₪';
+function calc(){
+  const x=+document.getElementById('exec').value;
+  document.getElementById('execVal').textContent=(x/1e6).toFixed(1)+" מ' ₪";
+  const ksm=432000, ksmP=35000, hqa=88000+0.12*x;
+  const max=Math.max(ksm+ksmP,hqa)*1.25;
+  const rows=[
+    ['קסם',ksm,'var(--ink)',0,`${fmt(ksm)}<br><small>${(ksm/x*100).toFixed(1)}% מהביצוע</small>`],
+    ['קסם + היתר',ksm+ksmP,'#555',0,fmt(ksm+ksmP)],
+    ['HQA (א+ב)',hqa,'var(--shefech)',1,`${fmt(hqa)}<br><small>${(hqa/x*100).toFixed(1)}% + יועצים</small>`],
+  ];
+  document.getElementById('bars').innerHTML=rows.map(([n,v,c,gap,l])=>`<div class="bar"><span>${n}</span><span class="t"><i style="--c:${c};width:${v/max*100}%"></i>${gap?`<u style="width:${100-v/max*100}%;left:0;right:auto;opacity:.6"></u>`:''}</span><span style="font-size:13px">${l}</span></div>`).join('');
+}
+document.getElementById('exec').oninput=calc;calc();
+
+/* ---------- timeline ---------- */
+(function(){
+  const start=new Date(2026,8,1), months=30; // Sep 2026 .. Feb 2029
+  const mIdx=d=>{const t=new Date(d);return (t.getFullYear()-start.getFullYear())*12+t.getMonth()-start.getMonth()+(t.getDate()-1)/30};
+  const pct=d=>mIdx(d)/months*100;
+  const rows=[
+    ['חזון והדמיות','ענת','2026-09-01','2026-10-13',null,'done','var(--ink)'],
+    ['אישור עקרוני והצעות','מנכ"ל, ראש העיר','2026-10-13','2026-12-15',null,'done','var(--ink)'],
+    ['שלב א\': קונספט ו-3 חלופות','4–5.5 חודשים','2027-01-01','2027-05-01','2027-06-15','','var(--sea)'],
+    ['שער החלטה: חלופה ואומדן','מנכ"ל, ראש העיר','2027-06-15','2027-07-15',null,'','var(--bad)'],
+    ['תכנון מפורט ומכרז','חלק משלב ב\'','2027-07-15','2028-01-01','2028-03-01','','var(--nahal)'],
+    ['ביצוע ופיקוח עליון','חלק משלב ב\'','2028-02-01','2028-11-01','2029-02-01','','var(--shefech)'],
+  ];
+  let head='<div class="g-head"><span></span><div style="position:relative;height:22px">';
+  for(let i=0;i<months;i+=3){const d=new Date(start.getFullYear(),start.getMonth()+i,1);head+=`<span style="position:absolute;right:${i/months*100}%">${d.getMonth()+1}/${String(d.getFullYear()).slice(2)}</span>`}
+  head+='</div></div>';
+  const today=pct('2026-12-04');
+  const body=rows.map(([n,s,a,b,c,cls,col])=>`<div class="g-row"><div class="nm">${n}<small>${s}</small></div><div class="g-track">
+    <div class="g-bar ${cls}" style="--c:${col};right:${pct(a)}%;width:${pct(b)-pct(a)}%"></div>
+    ${c?`<div class="g-bar range" style="--c:${col};right:${pct(b)}%;width:${pct(c)-pct(b)}%"></div>`:''}
+    <div class="g-today" style="right:${today}%"></div></div></div>`).join('');
+  document.getElementById('gantt').innerHTML=head+body+'<p class="src" style="margin-top:8px">משכים לפי הצעת HQA <span class="tag fact">עובדה</span>. חלוקת שלב ב\' בין תכנון לביצוע ותאריכי ההתחלה <span class="tag asm">הנחה</span>. קסם לא ציינה לוח זמנים.</p>';
+})();
+
+/* ---------- map ---------- */
+const PLACES=[
+ {n:'צומת עד הלום · שער הכניסה',ll:[31.76678,34.66754],c:'#111',r:11,t:'נקודת הכניסה הדרומית מכביש 4. מיקום הצומת לפי OSM.',main:1},
+ {n:'מחלף עד הלום',ll:[31.7694,34.66761],c:'#777',r:6,t:'הנראות מהמחלף היא דרישת עיצוב: סימן ההיכר נקרא מכאן.'},
+ {n:'BIG פאשן אשדוד',ll:[31.77617,34.66438],c:'#777',r:6,t:'מוקד מסחרי סמוך לכניסה.'},
+ {n:'נחל לכיש · הנחל',ll:[31.77112,34.67490],c:'#7f9a45',r:8,t:'הנחל עובר כ-600 מ\' מהצומת: המסדרון האקולוגי שנכנס אל העיר.'},
+ {n:'חולות אשדוד · הדיונה',ll:[31.76035,34.63315],c:'#b8955a',r:8,t:'שמורת החולות, כ-3.3 ק"מ מערבית לשער: זיכרון הכורכר.'},
+ {n:'שפך נחל לכיש · השפך',ll:[31.81524,34.63932],c:'#b5643a',r:8,t:'מים מתוקים פוגשים מלוחים, מדרום לנמל.'},
+ {n:'חוף אשדוד · הים',ll:[31.7905,34.6235],c:'#3a6e8c',r:8,t:'הגבול המערבי, כ-5 ק"מ מהשער. מיקום משוער.'},
+];
+function initMap(){
+  const m=L.map('map',{zoomControl:true,attributionControl:true}).setView([31.795,34.645],13);window._map=m;
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(m);
+  const gate=PLACES[0].ll;
+  PLACES.forEach((p,i)=>{
+    if(!p.main&&['#7f9a45','#b8955a','#b5643a','#3a6e8c'].includes(p.c))
+      L.polyline([p.ll,gate],{color:p.c,weight:2,dashArray:'4 6',opacity:.8}).addTo(m);
+    p.mk=L.circleMarker(p.ll,{radius:p.r,color:'#fff',weight:2,fillColor:p.c,fillOpacity:1}).addTo(m).bindPopup(`<b>${p.n}</b><br>${p.t}`);
+  });
+  L.circle(gate,{radius:110,color:'#111',weight:1,fillOpacity:.06,dashArray:'3 4'}).addTo(m);
+  document.getElementById('legend').innerHTML=PLACES.map((p,i)=>`<li data-i="${i}" style="--c:${p.c}"><i></i><div><b>${p.n}</b><br><span style="color:var(--ink2)">${p.t}</span></div></li>`).join('');
+  document.querySelectorAll('#legend li').forEach(li=>li.onclick=()=>{const p=PLACES[li.dataset.i];m.flyTo(p.ll,p.main?17:14);p.mk.openPopup()});
+}
+
+/* ---------- cloud store (Supabase, no login) ---------- */
+const SB='https://cbhexpybdggwzyakgagd.supabase.co/rest/v1/adhalom_items';
+const KEY='sb_publishable_1KSwG6rqTzBSHmI2RxX6Fw_EEcuKzk3';
+const H={apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'};
+let items=[];
+async function api(method,q='',body){
+  const r=await fetch(SB+q,{method,headers:{...H,Prefer:'return=representation,resolution=merge-duplicates'},body:body?JSON.stringify(body):undefined});
+  if(!r.ok)throw new Error(await r.text());return r.status===204?[]:r.json();
+}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+async function load(){
+  try{
+    items=await api('GET','?select=*&order=created_at.asc');
+    if(!items.length){
+      const seed=[...SEED_TASKS.map(([t,o,d,s])=>({id:uid(),kind:'task',data:{t,o,d,s}})),...SEED_LOG.map(([d,t])=>({id:uid(),kind:'decision',data:{d,t}}))];
+      items=await api('POST','',seed);
+    }
+    document.getElementById('sync').innerHTML='<i></i>שמור בענן';
+  }catch(e){document.getElementById('sync').innerHTML='<i style="background:var(--bad)"></i>אין חיבור לענן';console.error(e)}
+  render();
+}
+async function save(it){
+  toast('שומר...');
+  try{await api('POST','',[{id:it.id,kind:it.kind,data:it.data,updated_at:new Date().toISOString()}]);toast('נשמר')}catch(e){toast('שגיאת שמירה')}
+}
+async function del(id){items=items.filter(i=>i.id!==id);render();try{await api('DELETE','?id=eq.'+id);toast('נמחק')}catch(e){toast('שגיאה')}}
+const COLS=[['todo','לביצוע'],['doing','בטיפול'],['done','הושלם']];
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dfmt=d=>d?d.split('-').reverse().slice(0,2).join('.')+'.'+d.slice(2,4):'';
+function render(){
+  const tasks=items.filter(i=>i.kind==='task');
+  const today=new Date().toISOString().slice(0,10);
+  document.getElementById('board').innerHTML=COLS.map(([k,l])=>{
+    const list=tasks.filter(t=>t.data.s===k).sort((a,b)=>(a.data.d||'').localeCompare(b.data.d||''));
+    return `<div class="col" data-col="${k}"><h3><span>${l}</span><span>${list.length}</span></h3>${list.map(t=>`<div class="task" draggable="true" data-id="${t.id}">${esc(t.data.t)}<div class="meta"><span>${esc(t.data.o)}</span><span class="${k!=='done'&&t.data.d&&t.data.d<today?'bad':''}">${dfmt(t.data.d)}</span></div><div class="acts">${COLS.filter(c=>c[0]!==k).map(c=>`<button data-mv="${c[0]}">${c[1]}</button>`).join('')}<button data-del="1">מחיקה</button></div></div>`).join('')}</div>`}).join('');
+  const log=items.filter(i=>i.kind!=='task').sort((a,b)=>(b.data.d||'').localeCompare(a.data.d||''));
+  document.getElementById('log').innerHTML=log.map(l=>`<li><time>${dfmt(l.data.d)}</time><span>${esc(l.data.t)}</span></li>`).join('');
+}
+document.getElementById('board').addEventListener('click',e=>{
+  const tk=e.target.closest('.task');if(!tk)return;const it=items.find(i=>i.id===tk.dataset.id);
+  if(e.target.dataset.mv){it.data.s=e.target.dataset.mv;render();save(it)}
+  if(e.target.dataset.del&&confirm('למחוק את המשימה?'))del(it.id);
+});
+document.getElementById('board').addEventListener('dragstart',e=>{const t=e.target.closest('.task');if(t)e.dataTransfer.setData('text',t.dataset.id)});
+document.getElementById('board').addEventListener('dragover',e=>{const c=e.target.closest('.col');if(c){e.preventDefault();c.classList.add('drop')}});
+document.getElementById('board').addEventListener('dragleave',e=>{const c=e.target.closest('.col');if(c)c.classList.remove('drop')});
+document.getElementById('board').addEventListener('drop',e=>{const c=e.target.closest('.col');if(!c)return;e.preventDefault();const it=items.find(i=>i.id===e.dataTransfer.getData('text'));if(it){it.data.s=c.dataset.col;render();save(it)}});
+document.getElementById('addTask').onclick=()=>{
+  const t=document.getElementById('newTask').value.trim();if(!t)return;
+  const it={id:uid(),kind:'task',data:{t,o:document.getElementById('newOwner').value.trim(),d:document.getElementById('newDue').value,s:'todo'}};
+  items.push(it);render();save(it);document.getElementById('newTask').value='';
+};
+document.getElementById('addDec').onclick=()=>{
+  const t=document.getElementById('newDec').value.trim();if(!t)return;
+  const it={id:uid(),kind:'decision',data:{t,d:document.getElementById('newDecDate').value||new Date().toISOString().slice(0,10)}};
+  items.push(it);render();save(it);document.getElementById('newDec').value='';
+};
+
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==cur)go(h)});
+go(location.hash.slice(1)||'cover');
+load();
+</script>
+</body>
+</html>
