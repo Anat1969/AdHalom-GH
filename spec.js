@@ -129,7 +129,7 @@ ${specBody(p,key)}
 function download(key){
   const blob=new Blob(['﻿'+docHtml(key)],{type:'application/msword'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-  a.download=`אפיון כיכר עד הלום${key?' - '+(key==='ksm'?'קסם':'HQA'):''}.doc`;a.click();
+  a.download=`AdHalom-spec${key?'-'+key.toUpperCase():''}.doc`;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500);
 }
 function pdf(key){const w=window.open('','_blank');w.document.write(docHtml(key));w.document.close();setTimeout(()=>w.print(),600)}
 function mail(key){
