@@ -1,127 +1,101 @@
 /* ===== אפיון ופרוגרמה · בקשה להצעה מתוקנת · מעקב הצעות · עדכונים ===== */
 (function(){
 const OFFICES={
-  ksm:{name:'קסם אדריכלים (KSM)',contact:'רועי לוין',to:'Roi@ksm-a.com',cc:'',
+  ksm:{name:'קסם אדריכלים (KSM)',contact:'רועי לוין',greet:'רועי',to:'Roi@ksm-a.com',cc:'',date:'26.10.2026',
     orig:{a:null,b:null,c:null,d:null,cons:0,renders:null,permit:35000,total:432000,exec:2000000,dur:null},
-    origNote:'432,000 ₪ סכום כולל, לא פוצל לשלבים. כולל יועצים. היתר +35,000 ₪.',
-    q:['לפצל את שכר הטרחה לפי ארבעת השלבים שבסעיף 5, עם אבני דרך לתשלום.',
-       'לפרט על מה מבוסס אומדן הביצוע של כ-2,000,000 ₪, ולפי פרקי סעיף 8.',
-       'לציין משך לכל שלב, כולל זמן ייצור והרכבה של האלמנט המונומנטלי.',
-       'לציין את תוקף ההצעה.',
-       'לאשר שהשטח לתמחור כולל את שולי אי הכיכר, כמוגדר בסעיף 3.']},
-  hqa:{name:'HQ Architects (HQA)',contact:'חמי גרא ודני ליטאי',to:'dani@hqa.co.il',cc:'chemi@hqa.co.il',
-    orig:{a:88000,b:null,c:null,d:null,cons:null,renders:null,permit:null,total:null,exec:2000000,dur:'4–5.5 + 16–24'},
-    origNote:'שלב א\' 88,000 ₪. שלב ב\' 12% מעלות הביצוע. יועצים, הדמיות והיתר אינם כלולים.',
-    q:['לצרף אומדן ביצוע ראשוני, כפי שהתבקש ב-01.12.2026, לפי פרקי סעיף 8.',
-       'לתמחר את היועצים שאינם כלולים בהצעה, או להגיש הצעה כוללת עם יועצים.',
-       'לציין אם הדמיות לשלב א\' כלולות, ואם לא, את עלותן.',
-       'להאריך את תוקף ההצעה מעבר ל-29.12.2026.',
-       'לציין שכר קבוע לשלבים ב\' עד ד\', שייקבע לאחר אישור אומדן שלב א\', במקום אחוז פתוח.']},
+    origNote:'432,000 ₪ סכום כולל, לא פוצל לשלבים. כולל יועצים. היתר +35,000 ₪. אומדן ביצוע כ-2 מ\' ₪ בלי פירוט.',
+    prevFee:{a:'432,000 סה"כ, לא פוצל',permit:'35,000',cons:'כלולים'},
+    prevExec:{},prevExecTotal:'כ-2,000,000, לא פורט',
+    q:['לפצל את 432,000 ₪ לפי השלבים בטבלה 1.',
+       'לפרט את אומדן הביצוע של כ-2,000,000 ₪ לפי הפרקים בטבלה 3.',
+       'לציין משך לכל שלב, ואת תוקף ההצעה.']},
+  hqa:{name:'HQ Architects (HQA)',contact:'חמי גרא ודני ליטאי',greet:'דני וחמי',to:'dani@hqa.co.il',cc:'chemi@hqa.co.il',date:'29.11.2026',
+    orig:{a:88000,b:null,c:null,d:null,cons:null,renders:null,permit:null,total:null,exec:3000000,dur:'4–5.5 + 16–24'},
+    origNote:'שלב א\' 88,000 ₪. שלב ב\' 12% מעלות הביצוע. יועצים, הדמיות והיתר אינם כלולים. אומדן ביצוע כ-3 מ\' ₪ (06.12).',
+    prevFee:{a:'88,000 · 4–5.5 ח\'',b:'12% מהביצוע, לב\'–ד\' · 16–24 ח\'',cons:'לא כלולים',renders:'לא כלולות',permit:'לא כלול'},
+    prevExec:{earth:'300,000',frame:'700,000',concrete:'500,000',water:'500,000',elec:'500,000 (כולל חיפויים)',clad:'בתוך חשמל',plant:'לא פורט',infra:'לא פורט',traffic:'לא פורט',bm:'500,000'},
+    prevExecTotal:'3,000,000 · ועוד כ-50% לתכנון, פיקוח ומע"מ',
+    q:['תודה על האומדן מ-06.12. לשבץ אותו בפרקי טבלה 3, ולהשלים צמחייה והשקיה, תשתיות וניקוז והסדרי תנועה.',
+       'להמיר את 12% לסכום משוער לכל שלב, ולתמחר את היועצים וההדמיות שאינם כלולים.',
+       'לפרט מה כולל ה-50% הנוסף (תכנון, פיקוח, מע"מ).',
+       'להאריך את תוקף ההצעה מעבר ל-29.12.2026.']},
 };
-const DEF={area:'1.3',exec:'2,000,000',due:'2026-12-18',valid:'90'};
-const CONS=['אדריכלות נוף (מתכנן ראשי)','קונסטרוקציה: אלמנט מונומנטלי, ביסוס ומבני מים','מים ומזרקות (הידראוליקה, סחרור וטיפול)','חשמל ותאורה נופית ואמנותית','אינסטלציה, ניקוז ותשתיות','השקיה','אגרונומיה וסקר עצים','קרקע וביסוס','תנועה ובטיחות בדרכים','נגישות','כמאי ואומדן','הדמיות פוטו־ריאליסטיות לשלב א\'','ליווי ייצור האלמנט (פרטי ייצור, אב־טיפוס)','היתר בנייה ואישורים (אופציה)'];
-const CHAPTERS=['עבודות הכנה, פירוק ועפר','אלמנט מונומנטלי: ייצור, הובלה והרכבה','מערכת מים: נחל, ברכה, סחרור וחדר מכונות','טופוגרפיה, קירות ואבן','ריצוף, חיפוי וגמרים','צמחייה, עצים והשקיה','תאורה וחשמל','תשתיות וניקוז','הסדרי תנועה זמניים','בלתי צפויים ותקורות'];
-const FEE_ROWS=[['a','שלב א\': קונספט ועד 3 חלופות'],['b','שלב ב\': תכנון מוקדם'],['c','שלב ג\': תכנון מפורט ומכרז'],['d','שלב ד\': ליווי ופיקוח עליון'],['cons','יועצים שאינם כלולים בשלבים'],['renders','הדמיות'],['permit','היתר ואישורים (אופציה)']];
+const DEF={area:'1.3',exec:'3,000,000',due:'2026-12-18',valid:'90'};
+const CONS=['אדריכלות נוף (מתכנן ראשי)','קונסטרוקציה: האלמנט, ביסוס ומבני מים','מים ומזרקות','חשמל ותאורה נופית','ניקוז ותשתיות','השקיה ואגרונומיה (כולל סקר עצים)','קרקע וביסוס','תנועה, בטיחות ונגישות','כמאי ואומדן','הדמיות לשלב א\'','ליווי ייצור האלמנט','היתר ואישורים (אופציה)'];
+const CHAPTERS=[['earth','עבודות הכנה ועפר'],['frame','האלמנט המונומנטלי: מסגרות וקורטן, ייצור והרכבה'],['concrete','בטונים וקונסטרוקציה: ביסוס וקירות'],['water','מערכת מים: מאגר, נחל, סחרור וחדר מכונות'],['elec','חשמל ותאורה'],['clad','חיפויים, ריצוף וגמרים'],['plant','צמחייה והשקיה'],['infra','תשתיות וניקוז'],['traffic','הסדרי תנועה זמניים'],['bm','בלתי צפויים']];
+const FEE_ROWS=[['a','שלב א\': קונספט ועד 3 חלופות','ניתוח, חלופות, הדמיות, אומדן לכל חלופה. בסיום: שער החלטה'],['b','שלב ב\': תכנון מוקדם','החלופה הנבחרת, תיאום יועצים, אומדן ±15%'],['c','שלב ג\': תכנון מפורט ומכרז','תוכניות ופרטים, מפרט, כתב כמויות, מסמכי מכרז'],['d','שלב ד\': ליווי ופיקוח עליון','ליווי ייצור וביצוע, דוגמאות, מסירה'],['cons','יועצים שאינם כלולים',''],['renders','הדמיות',''],['permit','היתר ואישורים (אופציה)','']];
 const fmt=n=>(n||n===0)&&n!==''?Math.round(+n).toLocaleString('he-IL')+' ₪':'—';
 const dd=d=>d?d.split('-').reverse().join('.'):'';
 const P=()=>{const r=items.find(i=>i.id==='spec-params');return {...DEF,...(r?r.data:{})}};
 
 function specBody(p, officeKey){
   const o=officeKey?OFFICES[officeKey]:null;
+  const prevH=o?'<th>מה שמסרתם</th>':'';
+  const prev=v=>o?`<td class="prev">${v||''}</td>`:'';
   return `
-<h2>1. מטרת המסמך</h2>
-<p>התקבלו שתי הצעות לתכנון, ב<b>מבנה שונה ובתכולה שונה</b>.
-כדי להשוות על בסיס זהה, מתבקשת <b>הצעה מתוקנת</b> לפי האפיון, הפרוגרמה וטבלת התמחור שלהלן.
-אין במסמך זה הזמנת עבודה או התחייבות להתקשר.</p>
+<h2>1. למה הפורמט</h2>
+<p>התקבלו שתי הצעות לתכנון, <b>בפער שנובע ממבנה ומתכולה שונים</b>.
+כדי להשוות על אותו בסיס, אנחנו מבקשים מכל משרד למלא את אותן ארבע טבלאות.
+<b>מספרים משוערים מספיקים</b>, בטווח של כ-±20%: בשלב הזה לא נדרש תכנון, ולא משולם שכר.
+החשוב הוא ש<b>ההצעה תשקף נאמנה את הפרויקט</b>, על כל רכיביו.
+אין במסמך הזמנת עבודה או התחייבות להתקשר.</p>
 
-<h2>2. הפרויקט והחזון</h2>
-<p><b>שער הכניסה הדרומי לאשדוד</b>, בכיכר שבצומת עד הלום, הוא נקודת המפגש הראשונה של הנכנס לעיר מכביש 4.
-<b>המטרה:</b> למתג את אשדוד כעיר של נכסי טבע וגבולות נופיים, ולהכניס אותם אל העיר כבר בשער.</p>
-<p><b>הקונספט המנחה: ארבעה יסודות, גוף אחד.</b>
-ים · מים (ברכת השתקפות) · נחל · אוויר (זרם חי וצמחייה) · שפך · אש (קורטן, "אש קפואה") · דיונה · אדמה (כורכר וטופוגרפיה).
-החלופה המובילה היא <b>"המפרש והמים"</b>: מפרשי קורטן העולים מגל טופוגרפי, ולמרגלותיהם נחל מים.
-ההדמיות המצורפות להמחשה בלבד. המתכנן נדרש לבחון עד שלוש חלופות.</p>
+<h2>2. הפרויקט בקצרה</h2>
+<p><b>שער הכניסה הדרומי לאשדוד</b>, באי הכיכר בצומת עד הלום ובשוליו, כ-<b>${p.area} דונם</b>.
+<b>המטרה:</b> למתג את אשדוד כעיר של נכסי טבע: ים, נחל, שפך ודיונה, כבר בשער.
+<b>החלופה המובילה, "המפרש והמים":</b> מפרשי קורטן הנראים מכביש 4, נחל וברכת מים, וגבעות כורכר.
+השם "עד הלום · אשדוד" משולב בחומר עצמו.
+ההדמיות להמחשה בלבד, והמתכנן יבחן עד שלוש חלופות.</p>
 
-<h2>3. תחום התכנון</h2>
-<p>אי הכיכר בצומת עד הלום ושוליו, עד אבן השפה החיצונית.
-<b>שטח לתמחור: כ-${p.area} דונם.</b>
-תכנון מעגל התנועה והכבישים אינו כלול, למעט תיאום והתאמות בשולי האי.
-אם ההצעה מתייחסת לשטח אחר, יש לציין זאת במפורש.</p>
+<h2>3. טבלה 1: שכר תכנון ולוח זמנים</h2>
+<p>סכומים בש"ח, לפני מע"מ.
+לצורך השוואה, חשבו את השכר לפי <b>אומדן ביצוע של ${p.exec} ₪</b>, וציינו כיצד השכר משתנה אם האומדן ישתנה.</p>
+<table><tr><th>שלב</th><th>תוצרים עיקריים</th>${prevH}<th>שכר משוער (₪)</th><th>משך (חודשים)</th></tr>
+${FEE_ROWS.map(r=>`<tr><td><b>${r[1]}</b></td><td>${r[2]}</td>${prev(o&&o.prevFee[r[0]])}<td></td><td></td></tr>`).join('')}
+<tr><td><b>סה"כ</b></td><td></td>${prev('')}<td></td><td></td></tr></table>
+<p>זמן ייצור והרכבה של האלמנט המונומנטלי: ______ חודשים.</p>
 
-<h2>4. פרוגרמה: רכיבי התכנון</h2>
-<ol>
-<li><b>אלמנט מונומנטלי:</b> מיצב קורטן הנראה מהמחלף ומכביש 4, כולל קונסטרוקציה, ביסוס, פרטי ייצור והרכבה.</li>
-<li><b>מערכת מים:</b> נחל זורם וברכת השתקפות, סחרור, טיפול במים וחדר מכונות.</li>
-<li><b>טופוגרפיה מעוצבת:</b> גבעות כורכר בדמות דיונה, קירות תומכים ומדרגות נוף.</li>
-<li><b>צמחייה והשקיה:</b> צמחייה חסכונית במים, שילוב העצים הקיימים, מערכת השקיה.</li>
-<li><b>תאורה:</b> נופית ואמנותית לאלמנט ולמים, גופים מוטמעים בקרקע, בקרה ותזמון.</li>
-<li><b>חומרים:</b> קורטן, אבן גיר מקומית או כורכר, בטון אדריכלי, ריצוף.</li>
-<li><b>שם המקום:</b> "עד הלום · אשדוד" משולב בחומר עצמו, בחריטה או ביציקה, לא כשלט.</li>
-<li><b>תשתיות:</b> חיבורי חשמל, מים וניקוז, ותיאום עם תשתיות קיימות.</li>
-<li><b>בטיחות ונגישות:</b> מרחקי בטיחות מנתיב הנסיעה, שדה ראייה בכיכר, גישת תחזוקה.</li>
-<li><b>תחזוקה:</b> חומרים עמידים, והערכת עלות תחזוקה שנתית למים ולתאורה.</li>
-</ol>
-
-<h2>5. שלבי עבודה ותוצרים</h2>
-<table><tr><th>שלב</th><th>תוצרים נדרשים</th></tr>
-<tr><td><b>א'. קונספט</b></td><td>ניתוח המקום, עד 3 חלופות, הדמיות, <b>אומדן ביצוע ראשוני לכל חלופה</b>, הצגה להנהלת העיר. <b>בסיום: שער החלטה.</b></td></tr>
-<tr><td><b>ב'. תכנון מוקדם</b></td><td>פיתוח החלופה הנבחרת, תיאום יועצים, אומדן מעודכן ברמת דיוק של ±15%.</td></tr>
-<tr><td><b>ג'. תכנון מפורט ומכרז</b></td><td>תוכניות, חתכים ופרטים, מפרט טכני, כתב כמויות ואומדן סופי, מסמכי מכרז.</td></tr>
-<tr><td><b>ד'. ליווי ופיקוח עליון</b></td><td>ליווי הייצור והביצוע, ביקורים באתר, אישור דוגמאות, השתתפות במסירה.</td></tr></table>
-
-<h2>6. יועצים: מה כלול</h2>
-<p>יש לסמן לכל תחום: <b>כלול בשכר</b>, <b>מחיר נפרד</b> (עם הסכום), או <b>לא מוצע</b>.</p>
+<h2>4. טבלה 2: יועצים</h2>
+<p>סמנו לכל תחום: כלול בשכר, מחיר נפרד (עם סכום), או לא מוצע.</p>
 <table><tr><th>תחום</th><th>כלול</th><th>מחיר נפרד (₪)</th><th>לא מוצע</th></tr>
 ${CONS.map(c=>`<tr><td>${c}</td><td></td><td></td><td></td></tr>`).join('')}</table>
 
-<h2>7. טבלת הצעת מחיר אחידה</h2>
-<p>סכומים בש"ח לפני מע"מ.
-לצורך השוואה, השכר יחושב על בסיס <b>אומדן ביצוע של ${p.exec} ₪</b>.
-יש לפרט את מנגנון עדכון השכר אם האומדן ישתנה.</p>
-<table><tr><th>רכיב</th><th>שכר (₪)</th><th>משך (חודשים)</th><th>אבני דרך לתשלום</th></tr>
-${FEE_ROWS.map(r=>`<tr><td>${r[1]}</td><td></td><td></td><td></td></tr>`).join('')}
-<tr><td><b>סה"כ</b></td><td></td><td></td><td></td></tr></table>
-<p>מחיר לסבב תכנון נוסף או לחלופה נוספת: ________ ₪.</p>
+<h2>5. טבלה 3: אומדן ביצוע לפי פרקים</h2>
+<p>לחלופה המובילה, לפני מע"מ.
+פרק שאינו נדרש לדעתכם, סמנו "0" והסבירו בקצרה.</p>
+<table><tr><th>פרק</th>${prevH}<th>אומדן משוער (₪)</th></tr>
+${CHAPTERS.map(([k,c],i)=>`<tr><td>${i+1}. ${c}</td>${prev(o&&o.prevExec[k])}<td></td></tr>`).join('')}
+<tr><td><b>סה"כ ביצוע</b></td>${prev(o&&o.prevExecTotal)}<td></td></tr>
+<tr><td>טווח לשתי החלופות האחרות: העמוד, הקשת</td>${prev('')}<td></td></tr></table>
 
-<h2>8. אומדן ביצוע מבוקש</h2>
-<p>אומדן לחלופה המובילה לפי פרקים, וטווח עלות לשלוש החלופות: <b>העמוד</b>, <b>הקשת</b>, <b>המפרש והמים</b>.</p>
-<table><tr><th>פרק</th><th>אומדן (₪)</th></tr>
-${CHAPTERS.map(c=>`<tr><td>${c}</td><td></td></tr>`).join('')}
-<tr><td><b>סה"כ ביצוע</b></td><td></td></tr></table>
+<h2>6. טבלה 4: הנחות ההצעה</h2>
+<table><tr><th>נושא</th><th>ההנחה שלנו</th><th>אם אצלכם אחרת, פרטו</th></tr>
+<tr><td>שטח</td><td>כ-${p.area} דונם, אי הכיכר ושוליו. בלי תכנון הכבישים</td><td></td></tr>
+<tr><td>על חשבון המזמין</td><td>מדידה טופוגרפית ומדידת תשתיות, אגרות</td><td></td></tr>
+<tr><td>התקשרות</td><td>דרך חפ"א, שתמנה מנהל פרויקט</td><td></td></tr>
+<tr><td>הצמדה</td><td>מדד בסיס ומנגנון הצמדה, לציין</td><td></td></tr>
+<tr><td>תוקף ההצעה</td><td>${p.valid} יום לפחות</td><td></td></tr></table>
 
-<h2>9. לוח זמנים</h2>
-<p>משך כל שלב, זמן ייצור האלמנט המונומנטלי, ותלויות עיקריות באישורים.</p>
+${o?`<h2>7. לתשומת לבכם</h2><ol>${o.q.map(x=>`<li>${x}</li>`).join('')}</ol>`:
+`<h2>7. לתשומת לב כל משרד</h2>${Object.values(OFFICES).map(of=>`<h3>${of.name}</h3><ol>${of.q.map(x=>`<li>${x}</li>`).join('')}</ol>`).join('')}`}
 
-<h2>10. תנאים והנחות</h2>
-<ol>
-<li>מדידה טופוגרפית ומדידת תשתיות קיימות על חשבון המזמין.</li>
-<li>ההתקשרות באמצעות החברה לפיתוח אשדוד (חפ"א), שתמנה מנהל פרויקט.</li>
-<li>המחירים לפני מע"מ. יש לציין מדד בסיס ומנגנון הצמדה.</li>
-<li>תוקף ההצעה: <b>${p.valid} יום</b> לפחות.</li>
-<li>לעירייה זכות שימוש מלאה בתוצרים לצורכי הפרויקט, תחזוקתו ומיתוג העיר.</li>
-<li>התשלום לפי אבני הדרך שבסעיף 7, ובכפוף לאישור כל שלב.</li>
-</ol>
-
-${o?`<h2>11. הבהרות נדרשות מ${o.name}</h2><ol>${o.q.map(x=>`<li>${x}</li>`).join('')}</ol>`:
-`<h2>11. הבהרות לכל משרד</h2>${Object.values(OFFICES).map(of=>`<h3>${of.name}</h3><ol>${of.q.map(x=>`<li>${x}</li>`).join('')}</ol>`).join('')}`}
-
-<h2>12. הגשה</h2>
-<p>ההצעה המתוקנת תוגש <b>עד ${dd(p.due)}</b> במייל לאדריכלית העיר, אד' ענת דוד שטיבלמן.
-נשמח לתאם שיחת הבהרה לפני ההגשה.</p>`;
+<h2>8. הגשה</h2>
+<p>אפשר למלא ישירות בטבלאות ולהחזיר את המסמך <b>עד ${dd(p.due)}</b> במייל לאדריכלית העיר, אד' ענת דוד שטיבלמן.
+נשמח לתאם שיחת הבהרה קצרה לפני ההגשה.</p>`;
 }
 
 function docHtml(key){
   const p=P(), o=key?OFFICES[key]:null;
-  return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>אפיון ופרוגרמה · כיכר הכניסה עד הלום</title>
-<style>body{font-family:Heebo,Arial,sans-serif;direction:rtl;color:#111;line-height:1.6;max-width:780px;margin:30px auto;padding:0 24px;font-size:11pt}
-h1{font-size:20pt;margin:0}h2{font-size:13pt;margin:20px 0 6px;border-bottom:1px solid #ccc;padding-bottom:3px}h3{font-size:11pt;margin:10px 0 2px}
-table{border-collapse:collapse;width:100%;margin:6px 0}td,th{border:1px solid #bbb;padding:5px 8px;text-align:right;vertical-align:top}th{background:#f1efea}
+  return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>פורמט אחיד להצעה · כיכר הכניסה עד הלום</title>
+<style>body{font-family:Heebo,Arial,sans-serif;direction:rtl;color:#111;line-height:1.55;max-width:780px;margin:30px auto;padding:0 24px;font-size:10.5pt}
+h1{font-size:19pt;margin:0}h2{font-size:12.5pt;margin:18px 0 5px;border-bottom:1px solid #ccc;padding-bottom:3px}h3{font-size:11pt;margin:10px 0 2px}
+table{border-collapse:collapse;width:100%;margin:6px 0}td,th{border:1px solid #bbb;padding:4px 7px;text-align:right;vertical-align:top}th{background:#f1efea}td.prev{background:#f7f5f0;color:#555;font-size:9.5pt}
 .meta{color:#555;font-size:10pt}.bar span{display:inline-block;width:40px;height:4px;margin-left:4px}ol{padding-right:20px}</style></head><body>
 <div class="bar"><span style="background:#3a6e8c"></span><span style="background:#7f9a45"></span><span style="background:#b5643a"></span><span style="background:#b8955a"></span></div>
 <p class="meta">עיריית אשדוד · אגף אדריכלית העיר · ${new Date().toLocaleDateString('he-IL')}</p>
 <h1>כיכר הכניסה לעיר בצומת עד הלום</h1>
-<p style="font-size:13pt;margin:4px 0 2px">מסמך אפיון ופרוגרמה לתכנון · בקשה להצעה מתוקנת ואחידה</p>
-${o?`<p class="meta">לכבוד: ${o.name}, ${o.contact}</p>`:''}
+<p style="font-size:13pt;margin:4px 0 2px">פורמט אחיד להצעת תכנון ואומדן ביצוע</p>
+${o?`<p class="meta">לכבוד: ${o.name}, ${o.contact}. בעמודה "מה שמסרתם" ריכזנו את מה שכבר שלחתם, כדי לחסוך לכם עבודה.</p>`:''}
 ${specBody(p,key)}
 <p class="meta" style="margin-top:24px">בברכה,<br>אד' ענת דוד שטיבלמן, אדריכלית העיר</p></body></html>`;
 }
@@ -129,28 +103,39 @@ ${specBody(p,key)}
 function download(key){
   const blob=new Blob(['﻿'+docHtml(key)],{type:'application/msword'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-  a.download=`AdHalom-spec${key?'-'+key.toUpperCase():''}.doc`;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500);
+  a.download=`AdHalom-format${key?'-'+key.toUpperCase():''}.doc`;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500);
 }
 function pdf(key){const w=window.open('','_blank');w.document.write(docHtml(key));w.document.close();setTimeout(()=>w.print(),600)}
 function mail(key){
   const o=OFFICES[key],p=P();
-  const body=`שלום ${o.contact},
+  const body=mailText(key);
+  const subj='כיכר הכניסה עד הלום: פורמט אחיד להצעה ולאומדן';
+  location.href=`mailto:${o.to}?${o.cc?'cc='+encodeURIComponent(o.cc)+'&':''}subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+  const t=track(key); if(t.data.status==='draft'){t.data.status='sent';t.data.sent=new Date().toISOString().slice(0,10);upsert(t)}
+}
+function mailText(key){
+  const o=OFFICES[key],p=P();
+  return `שלום ${o.greet},
 
-תודה על ההצעה לתכנון כיכר הכניסה לעיר בצומת עד הלום.
-כדי להשוות בין ההצעות על בסיס זהה, מצורף מסמך אפיון ופרוגרמה, עם טבלת תמחור אחידה ואומדן ביצוע לפי פרקים.
+תודה על ההצעה מ-${o.date}${key==='hqa'?', ועל אומדן הביצוע ששלחתם':''}.
+קיבלנו שתי הצעות, והפער ביניהן גדול מכדי להשוות אותן כמו שהן: הן בנויות אחרת, ומתייחסות לתכולה שונה.
+לכן הכנו פורמט אחיד, קצר ומובנה, והוא מצורף למייל.
+יש בו ארבע טבלאות: שכר תכנון ולוח זמנים, יועצים, אומדן ביצוע לפי פרקים, והנחות ההצעה.
+בעמודה "מה שמסרתם" ריכזנו את מה שכבר שלחתם, כדי לחסוך לכם עבודה.
 
-אבקש הצעה מתוקנת לפי המסמך עד ${dd(p.due)}, ובה בפרט:
+מספרים משוערים מספיקים בשלב הזה, כי עוד לא נדרש תכנון ולא משולם שכר.
+החשוב הוא שההצעה תשקף נאמנה את הפרויקט, על כל רכיביו.
+
+בפרט, אבקש:
 ${o.q.map((x,i)=>`${i+1}. ${x}`).join('\n')}
 
-אשמח לתאם שיחת הבהרה לפני ההגשה.
+אשמח לקבל את הפורמט המלא עד ${dd(p.due)}, ולתאם שיחת הבהרה קצרה אם יעזור.
 
 בברכה,
 ענת דוד שטיבלמן
 אדריכלית העיר, עיריית אשדוד`;
-  const subj='כיכר הכניסה לעיר, צומת עד הלום: מסמך אפיון ובקשה להצעה מתוקנת';
-  location.href=`mailto:${o.to}?${o.cc?'cc='+encodeURIComponent(o.cc)+'&':''}subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
-  const t=track(key); if(t.data.status==='draft'){t.data.status='sent';t.data.sent=new Date().toISOString().slice(0,10);upsert(t)}
 }
+window.mailText=mailText;
 
 /* ---- tracking ---- */
 function track(key){
@@ -176,15 +161,15 @@ function renderSpec(){
     <div class="rfp-btn"><button data-dl="${k}">הורדה (Word)</button><button data-pdf="${k}">PDF</button><button data-mail="${k}">שליחה במייל</button></div>
     <p class="src">${o.origNote}</p></div>`}).join('');
   // comparison
-  const exec=+String(p.exec).replace(/[^\d]/g,'')||2000000;
+  const exec=+String(p.exec).replace(/[^\d]/g,'')||3000000, hx=OFFICES.hqa.orig.exec, kx=OFFICES.ksm.orig.exec, hq=88000+0.12*hx;
   const cell=(k,r)=>{const v=track(k).data.fees[r];return `<input class="fee" inputmode="numeric" data-k="${k}" data-r="${r}" value="${v?(+v).toLocaleString('he-IL'):''}" placeholder="—">`};
   const tot=k=>FEE_ROWS.reduce((s,[r])=>s+(+track(k).data.fees[r]||0),0);
   const origCell=(k,r)=>{const o=OFFICES[k].orig;if(k==='ksm'&&r==='cons')return 'כלולים';if(k==='hqa'&&r==='b')return '12% לב\'–ד\'';if(k==='hqa'&&['cons','renders','permit'].includes(r))return '<span class="bad">לא כלול</span>';return fmt(o[r])};
   document.getElementById('cmp').innerHTML=`<table><thead><tr><th>רכיב</th><th>קסם · מקורית</th><th>קסם · מתוקנת</th><th>HQA · מקורית</th><th>HQA · מתוקנת</th></tr></thead><tbody>
   ${FEE_ROWS.map(([r,l])=>`<tr><td>${l}</td><td class="o">${r==='a'?'כלול ב-432,000':origCell('ksm',r)}</td><td>${cell('ksm',r)}</td><td class="o">${origCell('hqa',r)}</td><td>${cell('hqa',r)}</td></tr>`).join('')}
-  <tr class="tt"><td>סה"כ שכר</td><td class="o">${fmt(432000)}</td><td>${tot('ksm')?fmt(tot('ksm')):'—'}</td><td class="o">${fmt(88000+0.12*exec)} <small>משוער</small></td><td>${tot('hqa')?fmt(tot('hqa')):'—'}</td></tr>
-  <tr><td>שכר כאחוז מהביצוע</td><td class="o">${(432000/exec*100).toFixed(1)}%</td><td>${tot('ksm')?(tot('ksm')/exec*100).toFixed(1)+'%':'—'}</td><td class="o">${((88000+0.12*exec)/exec*100).toFixed(1)}%</td><td>${tot('hqa')?(tot('hqa')/exec*100).toFixed(1)+'%':'—'}</td></tr>
-  <tr><td>אומדן ביצוע של המשרד</td><td class="o">כ-2,000,000</td><td><input class="fee" data-k="ksm" data-x="execEst" value="${track('ksm').data.execEst||''}" placeholder="—"></td><td class="o bad">לא נמסר</td><td><input class="fee" data-k="hqa" data-x="execEst" value="${track('hqa').data.execEst||''}" placeholder="—"></td></tr>
+  <tr class="tt"><td>סה"כ שכר</td><td class="o">${fmt(432000)}</td><td>${tot('ksm')?fmt(tot('ksm')):'—'}</td><td class="o">${fmt(hq)} <small>לפי אומדן HQA</small></td><td>${tot('hqa')?fmt(tot('hqa')):'—'}</td></tr>
+  <tr><td>שכר כאחוז מהביצוע</td><td class="o">${(432000/kx*100).toFixed(1)}% <small>מ-2 מ'</small></td><td>${tot('ksm')?(tot('ksm')/exec*100).toFixed(1)+'%':'—'}</td><td class="o">${(hq/hx*100).toFixed(1)}% <small>מ-3 מ'</small></td><td>${tot('hqa')?(tot('hqa')/exec*100).toFixed(1)+'%':'—'}</td></tr>
+  <tr><td>אומדן ביצוע של המשרד</td><td class="o">כ-2,000,000</td><td><input class="fee" data-k="ksm" data-x="execEst" value="${track('ksm').data.execEst||''}" placeholder="—"></td><td class="o">כ-3,000,000 <small>(06.12)</small></td><td><input class="fee" data-k="hqa" data-x="execEst" value="${track('hqa').data.execEst||''}" placeholder="—"></td></tr>
   </tbody></table>`;
 }
 
