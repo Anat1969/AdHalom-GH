@@ -88,10 +88,71 @@ ${specBody(p)}
 <p class="meta" style="margin-top:24px">בברכה,<br>אד' ענת דוד שטיבלמן, אדריכלית העיר</p></body></html>`;
 }
 
-function download(key){
-  const blob=new Blob(['﻿'+docHtml()],{type:'application/msword'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-  a.download='AdHalom-program.doc';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500);
+/* ---- real Word (.docx), built in the browser from the same content ---- */
+function loadDocx(){return window.docx?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+async function download(){
+  try{await loadDocx()}catch(e){alert('ספריית Word לא נטענה. נסי שוב, או השתמשי ב-PDF.');return}
+  const D=window.docx, p=P();
+  // **bold** markup -> runs
+  const runs=(t,o={})=>String(t).split('**').map((x,i)=>new D.TextRun({text:x,rightToLeft:true,font:'Arial',size:o.size||21,bold:o.b||i%2===1,color:o.c}));
+  const para=(t,o={})=>new D.Paragraph({children:runs(t,o),bidirectional:true,spacing:{after:o.after??80,before:o.before||0,line:300}});
+  const h=t=>new D.Paragraph({children:runs(t,{size:26,b:true,c:'1F2A30'}),bidirectional:true,spacing:{before:280,after:100},border:{bottom:{style:D.BorderStyle.SINGLE,size:6,color:'BBBBBB',space:2}}});
+  const cell=(t,o={})=>new D.TableCell({children:(Array.isArray(t)?t:[t]).map(x=>para(x,{after:0,b:o.b,size:20})),columnSpan:o.span,
+    shading:o.head?{fill:'F1EFEA',type:D.ShadingType.CLEAR,color:'auto'}:undefined,margins:{top:60,bottom:60,left:100,right:100},width:o.w?{size:Math.round(o.w*97),type:D.WidthType.DXA}:undefined});
+  const table=(head,rows,ws)=>new D.Table({visuallyRightToLeft:true,width:{size:9700,type:D.WidthType.DXA},layout:D.TableLayoutType.FIXED,columnWidths:(ws||head.map(()=>100/head.length)).map(x=>Math.round(x*97)),
+    rows:[new D.TableRow({tableHeader:true,children:head.map((x,i)=>cell(x,{head:true,b:true,w:ws&&ws[i]}))}),
+      ...rows.map(r=>new D.TableRow({cantSplit:true,children:r.map(c=>c&&c.span?cell(c.t,{span:c.span,b:true}):cell(c==null?'':c))}))]});
+  const bar=new D.Paragraph({bidirectional:true,children:['3A6E8C','7F9A45','B5643A','B8955A'].map(c=>new D.TextRun({text:'▬▬▬ ',color:c,size:24}))});
+  const due=dd(p.due);
+  const kids=[bar,
+    para('עיריית אשדוד · אגף אדריכלית העיר · '+new Date().toLocaleDateString('he-IL'),{c:'666666',size:19}),
+    para('כיכר הכניסה לעיר בצומת עד הלום',{size:40,b:true,after:40}),
+    para('פרוגרמה בסיסית ופרמטרים אחידים לעלות התכנון ולעלות הביצוע',{size:26,after:160}),
+    h('1. למה המסמך'),
+    para('התקבלו שתי הצעות לתכנון, ו**ביניהן פער משמעותי**, הן בעלות התכנון והן באומדן הביצוע.'),
+    para('פער כזה מעיד בדרך כלל על **הנחות ותכולה שונות**, ולא רק על מחיר.'),
+    para('כדי להשוות על אותו בסיס, **קבענו פרמטרים אחידים**: פרוגרמה בסיסית, רכיבי עלות התכנון, ורכיבי הביצוע. אנחנו מבקשים מכל משרד למלא את אותן טבלאות.'),
+    para('**מספרים משוערים מספיקים** (כ-±20%), כי בשלב הזה לא נדרש תכנון ולא משולם שכר. החשוב הוא ש**ההצעה תשקף נאמנה את הפרויקט**, על כל רכיביו.'),
+    para('אין במסמך הזמנת עבודה או התחייבות להתקשר.'),
+    h('2. פרוגרמה בסיסית'),
+    table(['פרמטר','תוכן'],[
+      ['מיקום','אי הכיכר בצומת עד הלום ושוליו: שער הכניסה הדרומי לאשדוד מכביש 4'],
+      ['שטח לתמחור',`כ-${p.area} דונם. בלי תכנון הכבישים ומעגל התנועה`],
+      ['מטרה','למתג את אשדוד כעיר של נכסי טבע: ים, נחל, שפך ודיונה, כבר בשער'],
+      ['קונספט מוביל','"המפרש והמים": מפרשי קורטן הנראים מכביש 4, נחל וברכת מים, גבעות כורכר. ההדמיות להמחשה בלבד'],
+      ['רכיבים',['1. אלמנט מונומנטלי, כולל קונסטרוקציה וביסוס.','2. מערכת מים: נחל, ברכה, סחרור וחדר מכונות.','3. טופוגרפיה מעוצבת וקירות.','4. צמחייה והשקיה.','5. תאורה נופית ואמנותית.','6. השם "עד הלום · אשדוד" משולב בחומר.','7. תשתיות, בטיחות, נגישות וגישת תחזוקה.']],
+      ['חלופות לבחינה','עד 3: העמוד, הקשת, המפרש והמים'],
+      ['על חשבון המזמין','מדידה טופוגרפית ומדידת תשתיות, אגרות'],
+      ['התקשרות','דרך החברה לפיתוח אשדוד (חפ"א), שתמנה מנהל פרויקט']],[25,75]),
+    h('3. טבלה א: רכיבי עלות התכנון'),
+    para('סכומים בש"ח, לפני מע"מ. לכל רכיב: **כלול** בשכר, **נפרד** (עם עלות משוערת), או **לא מוצע**.'),
+    para('שכר שמחושב באחוזים: ציינו את האחוז, וחשבו אותו לפי סה"כ הביצוע בטבלה ב.'),
+    table(['רכיב','תוצרים עיקריים','כלול / נפרד / לא מוצע','עלות משוערת (₪)','משך (חודשים)'],[
+      ...FEE_ROWS.slice(0,4).map(r=>['**'+r[1]+'**',r[2],'','','']),
+      [{t:'יועצים',span:5}],
+      ...CONS.map(c=>[c,'','','','']),
+      ['**הדמיות פוטו־ריאליסטיות**','לשלב א\'','','',''],
+      ['**היתר ואישורים** (אופציה)','','','',''],
+      ['**סה"כ עלות תכנון**','','','','']],[22,34,16,16,12]),
+    para('מחיר לסבב תכנון נוסף או לחלופה נוספת: ________ ₪.',{before:80}),
+    para('זמן ייצור והרכבה של האלמנט המונומנטלי: ________ חודשים.'),
+    h('4. טבלה ב: עלות משוערת לרכיבי הביצוע'),
+    para('לחלופה המובילה, בש"ח, לפני מע"מ. רכיב שלדעתכם אינו נדרש: סמנו 0 והסבירו בקצרה.'),
+    table(['רכיב ביצוע','עלות משוערת (₪)','הערה'],[
+      ...CHAPTERS.map(([k,c],i)=>[`${i+1}. ${c}`,'','']),
+      ['**סה"כ ביצוע**','',''],['טווח עלות לשתי החלופות האחרות','','']],[50,22,28]),
+    h('5. תנאי ההצעה'),
+    table(['נושא','נא לציין'],[['הנחה שונה מהפרוגרמה (שטח, תכולה)',''],['מדד בסיס ומנגנון הצמדה',''],['אבני דרך לתשלום',''],[`תוקף ההצעה (מבוקש: ${p.valid} יום לפחות)`,'']],[45,55]),
+    h('6. הגשה'),
+    para(`אפשר למלא ישירות בטבלאות ולהחזיר את המסמך **עד ${due}** במייל לאדריכלית העיר, אד' ענת דוד שטיבלמן.`),
+    para('נשמח לתאם שיחת הבהרה קצרה לפני ההגשה.'),
+    para('בברכה,',{before:240,after:0}),para('אד\' ענת דוד שטיבלמן, אדריכלית העיר')];
+  const doc=new D.Document({creator:'עיריית אשדוד · אגף אדריכלית העיר',title:'פרוגרמה בסיסית · כיכר הכניסה עד הלום',
+    styles:{default:{document:{run:{font:'Arial',rightToLeft:true},paragraph:{bidirectional:true}}}},
+    sections:[{properties:{page:{margin:{top:1000,bottom:1000,left:1100,right:1100}}},children:kids}]});
+  const blob=await D.Packer.toBlob(doc);
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='AdHalom-program.docx';
+  document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500);
 }
 function pdf(key){const w=window.open('','_blank');w.document.write(docHtml());w.document.close();setTimeout(()=>w.print(),600)}
 function mail(key){
@@ -172,7 +233,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-dl],[data-pdf],[data-mail]'); if(!b)return;
-  if(b.dataset.dl!==undefined)download(b.dataset.dl||null);
+  if(b.dataset.dl!==undefined)download();
   if(b.dataset.pdf!==undefined)pdf(b.dataset.pdf||null);
   if(b.dataset.mail)mail(b.dataset.mail);
 });
