@@ -3,7 +3,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const U = 0.1125;            // מטר לכל מ"מ בדגם ההדפסה: המרחק בין מרכזי הרחבות יוצא כ-12.6 מ', כמו בתצלום האוויר
 const AXIS = 10 * Math.PI / 180; // הציר בין שתי הרחבות נוטה מעט צפונה בקצה המזרחי (הערכה מהתצלום)
 const Z = 19, TILES = 5;
 
@@ -57,88 +56,115 @@ export function init(ELEMENTS, ll, adj, onAdj) {
   }
   setSite(ll);
 
-  // ---------- השער: אותה קומפוזיציה כמו דגם ההדפסה, במטרים ----------
+  // ---------- השער: פיסול נופי אורגני, במטרים. דגם ההדפסה: 1:100 בגודל 100% ----------
+  // הרעיון: קו זרימה אחד (שביל עץ) חוצה מהדיונה אל העיר. האופקי הופך בהדרגה לאנכי: קירות קורטן נמוכים וארוכים
+  // שמתרוממים, להב אחרי להב, עד מגדלי האור. המים חובקים מדרום וממזרח, והדיונה נשענת על היבשה בצפון־מערב.
   const gate = new THREE.Group(); scene.add(gate);
-  // התאמה ידנית: סיבוב וגודל נשמרים יחד עם הדקירה, כדי שהמודל יישב על שתי הרחבות שבתצלום
+  const ref = new THREE.Group(); scene.add(ref);
   const A = { rot: 0, scale: 100, ...(adj || {}) };
   let dimBox = null;
   const applyAdj = () => {
-    gate.rotation.y = AXIS + A.rot * Math.PI / 180; gate.scale.setScalar(A.scale / 100);
-    const k = U * A.scale / 100, m = v => (v * k).toFixed(1);
-    if (dimBox) dimBox.innerHTML = `<b>מידות בגודל הזה</b><br>אורך כולל: ${m(228)} מ'<br>אגן הדיונה: קוטר ${m(132)} מ'<br>אגן העיר: קוטר ${m(100)} מ'<br>המגדל הגבוה: ${m(99)} מ'<br>דגם ההדפסה: 1:${Math.round(k * 1000)}`;
+    gate.rotation.y = ref.rotation.y = AXIS + A.rot * Math.PI / 180; gate.scale.setScalar(A.scale / 100);
+    const k = A.scale / 100, m = v => (v * k).toFixed(1);
+    if (dimBox) dimBox.innerHTML = `<b>מידות בגודל הזה</b><br>אורך האגן: ${m(26.2)} מ'<br>רוחב האגן: ${m(14.2)} מ'<br>פסגת הדיונה: ${m(3.7)} מ'<br>הלהב הגבוה: ${m(11.3)} מ'<br>שביל העץ: ${m(PATH_LEN)} מ'<br>דגם ההדפסה: 1:${Math.round(100 / k)}`;
   };
-  applyAdj();
   const groups = {};
   ELEMENTS.forEach(e => { groups[e.k] = new THREE.Group(); gate.add(groups[e.k]); });
-  const base = new THREE.Group(); gate.add(base);
-  const X = x => (x - 6) * U, Y = z => z * U, Zs = y => -y * U;   // מ"מ של הדגם -> מטרים בסצנה
-  const put = (m, x, y, z, grp) => { m.position.set(X(x), Y(z), Zs(y)); m.castShadow = m.receiveShadow = true; grp.add(m); return m; };
-  const disc = (r, h, c) => { const g = new THREE.CylinderGeometry(r * U, r * U, h * U, 72); g.translate(0, h * U / 2, 0); return new THREE.Mesh(g, c); };
-
-  // קו המתאר: שני עיגולים מאוחדים, דיונה במערב ועיר במזרח
-  const eight = (ra, rb, neck, Cls) => {
-    const ax = X(-50), bx = X(62); ra *= U; rb *= U; neck *= U;
-    const f = Math.asin(neck / ra), s = Math.asin(neck / rb), pts = [], N = 64;
-    for (let i = 0; i <= N; i++) { const t = f + (2 * Math.PI - 2 * f) * i / N; pts.push(new THREE.Vector2(ax + ra * Math.cos(t), ra * Math.sin(t))); }
-    for (let i = 0; i <= N; i++) { const t = Math.PI + s + (2 * Math.PI - 2 * s) * i / N; pts.push(new THREE.Vector2(bx + rb * Math.cos(t), rb * Math.sin(t))); }
-    return new Cls(pts);
+  const V2 = (x, z) => new THREE.Vector2(x, z), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const kurkar = mat(0xdcc9a2), kurkar2 = mat(0xcdb888), corten = mat(0x9c4a1f, { roughness: 0.75, metalness: 0.3 });
+  const wood = mat(0x9a6f45, { roughness: 0.9 }), iron = mat(0x24262a, { roughness: 0.5, metalness: 0.7 });
+  const waterM = mat(0x3f86a3, { roughness: 0.08, metalness: 0.35, transparent: true, opacity: 0.92 });
+  const streamM = mat(0x6fb3c9, { roughness: 0.1, metalness: 0.3 });
+  // משטח אופקי מקו מתאר במישור הקרקע
+  const slab = (pts, y0, h, m, hole) => {
+    const sh = new THREE.Shape(pts.map(p => V2(p.x, -p.y)));
+    if (hole) sh.holes.push(new THREE.Path(hole.map(p => V2(p.x, -p.y))));
+    const o = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }), m);
+    o.rotation.x = -Math.PI / 2; o.position.y = y0; o.castShadow = o.receiveShadow = true; return o;
   };
-  const slab = (shape, h, c) => { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: h * U, bevelEnabled: false, curveSegments: 48 }), c); m.rotation.x = -Math.PI / 2; m.castShadow = m.receiveShadow = true; return m; };
-  const kurkar = mat(0xdcc9a2), waterM = mat(0x3f86a3, { roughness: 0.08, metalness: 0.35, transparent: true, opacity: 0.9 });
-  const wall = eight(66, 50, 17, THREE.Shape); wall.holes.push(eight(63, 47, 14, THREE.Path));
-  base.add(slab(wall, 8, kurkar));
-  groups.sea.add(slab(eight(63, 47, 14, THREE.Shape), 6, waterM));
+  const closed = (pts, n) => new THREE.CatmullRomCurve3(pts.map(p => V3(p[0], 0, p[1])), true, 'catmullrom', 0.5).getPoints(n).slice(0, n).map(p => V2(p.x, p.z));
+  const inset = (pts, d) => { let ar = 0; pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; ar += p.x * q.y - q.x * p.y; }); const sg = ar > 0 ? 1 : -1;
+    return pts.map((p, i) => { const a = pts[(i - 1 + pts.length) % pts.length], b = pts[(i + 1) % pts.length], tx = b.x - a.x, ty = b.y - a.y, l = Math.hypot(tx, ty); return V2(p.x - sg * ty / l * d, p.y + sg * tx / l * d); }); };
+  // רצועה עבה לאורך עקומה: שביל, גשר, נחל
+  const ribbon = (P, wf, th, m) => {
+    const pos = [], idx = [], n = P.length;
+    for (let i = 0; i < n; i++) { const a = P[Math.max(i - 1, 0)], b = P[Math.min(i + 1, n - 1)], tx = b.x - a.x, tz = b.z - a.z, l = Math.hypot(tx, tz) || 1, nx = -tz / l, nz = tx / l, w = wf(i / (n - 1)) / 2, p = P[i];
+      pos.push(p.x + nx * w, p.y, p.z + nz * w, p.x - nx * w, p.y, p.z - nz * w, p.x + nx * w, p.y - th, p.z + nz * w, p.x - nx * w, p.y - th, p.z - nz * w);
+      if (i) { const o = (i - 1) * 4, q = i * 4; idx.push(o, q, o + 1, o + 1, q, q + 1, o + 2, o + 3, q + 2, o + 3, q + 3, q + 2, o, o + 2, q, o + 2, q + 2, q, o + 1, q + 1, o + 3, o + 3, q + 1, q + 3); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const o = new THREE.Mesh(g, m); m.side = THREE.DoubleSide; o.castShadow = o.receiveShadow = true; return o;
+  };
 
-  // דיונה: חמש טרסות ישיבה, גב רך ורמפה שיורדת אל הגשר
-  const cs = [0, 1, 2, 3, 4].map(i => [-50 + 1.5 * i, 2.5 * i]), rs = [46, 38, 30.5, 23.5, 17];
-  cs.forEach((c, i) => put(disc(rs[i], 6 + 3 * (i + 1), kurkar), c[0], c[1], 0, groups.dune));
-  const rows = [[0, 23.6, 26, 6, 0], [9, 23.3, 26, 6, 1.5], [17, 22, 24, 6, 2.5], [24, 19, 20, 5.5, 2.5], [31, 15.9, 16, 5, 1.5], [37, 13.1, 12, 4, 0.5], [41, 11.2, 8, 3, 0]];
-  const ball = new THREE.SphereGeometry(0.5, 24, 16);
-  for (let k = 0; k < rows.length - 1; k++) for (let t = 0; t < 1; t += 0.25) {
-    const [s, top, w, th, off] = rows[k].map((v, q) => v + (rows[k + 1][q] - v) * t);
-    const m = new THREE.Mesh(ball, kurkar); m.scale.set(w * U, th * U, w * U);
-    put(m, -44 + 0.857 * s + 0.514 * off, 10 - 0.514 * s + 0.857 * off, top - th / 2, groups.dune);
-  }
-  // ערוגות נטיעה על הטרסות (נחל: המסדרון הירוק)
-  const green = mat(0x7f9a45);
-  for (let i = 0; i < 4; i++) [[138 + 6 * i, 190 + 4 * i], [205 - 6 * i, 265 - 4 * i]].forEach(([a0, a1]) => {
-    const t = new THREE.Mesh(new THREE.TorusGeometry((rs[i] - 2.3) * U, 1.2 * U, 6, 24, (a1 - a0) * Math.PI / 180), green);
-    t.rotation.set(-Math.PI / 2, 0, a0 * Math.PI / 180); put(t, cs[i][0], cs[i][1], 6 + 3 * (i + 1), groups.nahal);
-  });
-  // האגן העליון: המים גולשים ממנו אל המאגר
-  put(disc(38, 8, mat(0x6fb3c9, { roughness: 0.1, metalness: 0.3 })), 62, 0, 0, groups.nahal);
+  // 1. ים: אגן מים חופשי, בלי ציר סימטריה
+  const basin = closed([[-12.6, 1.5], [-9.8, -3.6], [-5, -7.6], [0.5, -6.6], [5, -6.2], [10.5, -6.2], [13.6, -2.2], [13, 3], [9, 5.6], [4, 4.4], [0, 5.8], [-6, 6.6], [-11, 5.4]], 180);
+  const basinIn = inset(basin, 0.4);
+  groups.dune.add(slab(basin, 0, 0.5, kurkar, basinIn));
+  groups.sea.add(slab(basinIn, 0, 0.3, waterM));
 
-  // במת העיר ומגדלי הקורטן, עם חלונות מוארים
-  put(disc(30, 13, kurkar), 62, 0, 0, groups.shefech);
-  const towers = [[-2, 7, -1, 5, 87, 82], [-7.5, -1, 2, 8, 67, 63], [-12, -4, -4, 3, 52, 47], [-5, 3, -7, 2, 38, 36], [-17, -11, -1, 4, 29, 26], [6, 11.5, 1, 7, 50, 54], [8, 15, -5, 2, 33, 36]];
-  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  towers.forEach(([x0, x1, y0, y1, hL, hR], i) => {
-    const w = (x1 - x0) * 1.2, d = (y1 - y0) * 1.2, h = Math.max(hL, hR);
-    const c = document.createElement('canvas'); c.width = 64; c.height = 512; const q = c.getContext('2d');
-    q.fillStyle = '#9c4a1f'; q.fillRect(0, 0, 64, 512);
-    const e = document.createElement('canvas'); e.width = 64; e.height = 512; const qe = e.getContext('2d');
-    qe.fillStyle = '#000'; qe.fillRect(0, 0, 64, 512);
-    if (i !== 3) { const cols = w > 9.5 ? 3 : 2; for (let r = 0; r < Math.floor(h / 3.4) - 2; r++) for (let k = 0; k < cols; k++) if (rnd() < 0.62) {
-      const wx = (k + 0.5) / cols * 64 - 6, wy = 512 - (r + 1.5) * 3.4 / h * 512;
-      q.fillStyle = '#ffd98a'; q.fillRect(wx, wy, 12, 9); qe.fillStyle = '#ffcf70'; qe.fillRect(wx, wy, 12, 9); } }
-    const tm = new THREE.CanvasTexture(c); tm.colorSpace = THREE.SRGBColorSpace;
-    const g = new THREE.BoxGeometry(w * U, h * U, d * U); g.translate(0, h * U / 2, 0);
-    const p = g.attributes.position;
-    for (let v = 0; v < p.count; v++) if (p.getY(v) > 0.01) p.setY(v, (p.getX(v) < 0 ? hL : hR) * U);
+  // 2. דיונה: קווי גובה נסחפים. מדרגות ישיבה רחבות לכיוון הצומת והמים, ומדרון רך בגב
+  const L = 7, c0 = V2(-6.5, -0.8), top = V2(-8.2, -2.4);
+  const rad = t => 5.8 * (1 + 0.16 * Math.cos(t - 0.5) + 0.09 * Math.cos(2 * t + 1) + 0.05 * Math.cos(3 * t - 0.4));
+  const lev = i => { const f = Math.pow(i / (L - 1), 0.8); return { c: V2(c0.x + (top.x - c0.x) * f, c0.y + (top.y - c0.y) * f), s: 1 - 0.125 * i, y: 0.75 + 0.42 * i, tw: i * 0.11 }; };
+  for (let i = 0; i < L; i++) { const v = lev(i), pts = [];
+    for (let k = 0; k < 96; k++) { const t = k / 96 * Math.PI * 2, r = rad(t + v.tw) * v.s; pts.push(V2(v.c.x + r * Math.cos(t), v.c.y + r * Math.sin(t))); }
+    groups.dune.add(slab(pts, 0, v.y, i % 2 ? kurkar2 : kurkar)); }
+  const heightAt = (x, z) => { let h = 0; for (let i = 0; i < L; i++) { const v = lev(i), dx = x - v.c.x, dz = z - v.c.y; if (Math.hypot(dx, dz) < rad(Math.atan2(dz, dx) + v.tw) * v.s) h = v.y; } return h; };
+  const crest = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), kurkar); crest.scale.set(2.5, 0.75, 1.5); crest.rotation.y = 0.7; crest.position.set(top.x + 0.2, 3.05, top.y); crest.castShadow = true; groups.dune.add(crest);
+
+  // 3. העיר: במה נמוכה בשתי מדרגות שיורדות אל המים
+  const deck = (r0, cx, cz) => { const pts = []; for (let k = 0; k < 72; k++) { const t = k / 72 * Math.PI * 2, r = r0 * (1 + 0.18 * Math.cos(t + 2) + 0.1 * Math.cos(2 * t)); pts.push(V2(cx + r * Math.cos(t), cz + r * Math.sin(t))); } return pts; };
+  groups.dune.add(slab(deck(4.1, 7.9, 0.1), 0, 0.55, kurkar2)); groups.dune.add(slab(deck(3.3, 7.6, -0.4), 0, 0.95, kurkar));
+
+  // 4. שפך: מהאופקי אל האנכי. 14 להבי קורטן לאורך קו מתפתל, כל אחד גבוה וצר מקודמו, ואין שניים זהים
+  const finLine = new THREE.CatmullRomCurve3([[-2.5, -6.3], [1.5, -5.6], [5, -4.6], [8, -3.2], [9.6, -1], [9, 1.2], [7.2, 1.6], [6.2, 0.4]].map(p => V3(p[0], 0, p[1])));
+  const holes = (h, w) => { const c = document.createElement('canvas'); c.width = 64; c.height = 512; const q = c.getContext('2d'), e = document.createElement('canvas'); e.width = 64; e.height = 512; const qe = e.getContext('2d');
+    q.fillStyle = '#9c4a1f'; q.fillRect(0, 0, 64, 512); qe.fillStyle = '#000'; qe.fillRect(0, 0, 64, 512);
+    for (let y = 1.2; y < h - 0.8; y += 0.55) for (let cx = 0; cx < 2; cx++) if (rnd() < 0.6) { const X0 = 16 + cx * 24, Y0 = 512 - y / h * 512, s = 7; q.fillStyle = '#ffdc94'; q.fillRect(X0, Y0, s, s * 64 / 512 * h / w * 0.55); qe.fillStyle = '#ffcf70'; qe.fillRect(X0, Y0, s, s * 64 / 512 * h / w * 0.55); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: t, emissiveMap: new THREE.CanvasTexture(e), emissive: 0xffffff, emissiveIntensity: 1.3, roughness: 0.75, metalness: 0.3 }); };
+  for (let k = 0; k < 14; k++) { const t = Math.pow(k / 13, 0.9), p = finLine.getPoint(t), tg = finLine.getTangent(t), h = 0.55 * Math.pow(1.262, k), w = 3.0 - 0.155 * k;
+    const g = new THREE.BoxGeometry(w, h, 0.16); g.translate(0, h / 2, 0); const ps = g.attributes.position;
+    for (let v = 0; v < ps.count; v++) if (ps.getY(v) > 0.01) ps.setY(v, h * (ps.getX(v) < 0 ? 1 : 0.9 - 0.02 * (k % 3)));
     g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tm, emissiveMap: new THREE.CanvasTexture(e), emissive: 0xffffff, emissiveIntensity: 1.2, roughness: 0.7, metalness: 0.3 }));
-    put(m, 64 + (x0 + x1) / 2 * 1.2, 3 + (y0 + y1) / 2 * 1.2, 12, groups.shefech);
-  });
-  // הגשר: קשת קורטן אחת מעל המים, מהדיונה אל העיר
-  const arch = new THREE.Shape(); arch.moveTo(X(-9.6), Y(9)); arch.quadraticCurveTo(X(14), Y(29), X(38), Y(13));
-  arch.lineTo(X(34), Y(13)); arch.quadraticCurveTo(X(14), Y(25.4), X(-5.6), Y(9));
-  const br = new THREE.Mesh(new THREE.ExtrudeGeometry(arch, { depth: 7 * U, bevelEnabled: false, curveSegments: 32 }), mat(0x9c4a1f, { roughness: 0.7, metalness: 0.35 }));
-  br.position.z = Zs(3) - 3.5 * U; br.castShadow = true; groups.shefech.add(br);
-  // תרני דגל
-  [[54, 21], [62, 23], [70, 21]].forEach(([x, y]) => { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 9, 6), mat(0xdddddd, { metalness: 0.6 })); put(pole, x, y, 13 + 4.5 / U, base); });
+    const f = new THREE.Mesh(g, k > 6 ? holes(h, w) : corten); f.position.set(p.x, k > 9 ? 0.9 : 0, p.z); f.rotation.y = -Math.atan2(tg.z, tg.x) + (k % 2 ? 0.2 : -0.14) + k * 0.04; f.castShadow = true; groups.shefech.add(f); }
+
+  // 5. סירקולציה: שביל עץ אחד, מהרחוב אל פסגת הדיונה, כגשר מעל המים, אל במת העיר וחזרה לרחוב
+  const raw = new THREE.CatmullRomCurve3([[-14, 0.1, 5.5], [-12.6, 0.6, 2.5], [-12.2, 1.2, -1.5], [-10.8, 2.0, -4.4], [-8.8, 3.0, -4.6], [-7.6, 3.75, -2.6], [-5, 3.2, -1.6], [-2.5, 2.8, -0.6], [0.5, 2.55, 0.2], [3, 2.25, 0.4], [5.2, 1.6, 0], [7.4, 1.02, -0.5], [10, 0.8, -2.2], [12.6, 0.55, -4.2], [14.6, 0.1, -5.8]].map(p => V3(...p))).getPoints(220);
+  raw.forEach(p => (p.y = Math.max(p.y, heightAt(p.x, p.z) + 0.05)));
+  const path = raw.map((p, i) => { let s = 0, c = 0; for (let j = Math.max(0, i - 5); j <= Math.min(raw.length - 1, i + 5); j++) { s += raw[j].y; c++; } return V3(p.x, Math.max(s / c, heightAt(p.x, p.z) + 0.05), p.z); });
+  let PATH_LEN = 0; path.forEach((p, i) => i && (PATH_LEN += p.distanceTo(path[i - 1])));
+  groups.shefech.add(ribbon(path, () => 1.5, 0.14, wood));
+  // מעקה ברזל דק, רק מעל המים
+  [1, -1].forEach(sd => { const rail = []; path.forEach((p, i) => { if (p.x < 0.2 || p.x > 5.4) return; const a = path[i - 1], b = path[i + 1], tx = b.x - a.x, tz = b.z - a.z, l = Math.hypot(tx, tz), q = V3(p.x - tz / l * 0.7 * sd, p.y, p.z + tx / l * 0.7 * sd); rail.push(V3(q.x, q.y + 1, q.z));
+      if (i % 6 === 0) { const po = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1, 6), iron); po.position.set(q.x, q.y + 0.5, q.z); groups.shefech.add(po); } });
+    groups.shefech.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rail), 40, 0.025, 6), iron)); });
+
+  // 6. נחל: מעיין ליד הפסגה, ערוץ מתפתל שיורד במדרגות ומתרחב לשפך כשהוא פוגש את האגן
+  const st = new THREE.CatmullRomCurve3([[-7.4, -1.2], [-6.3, -0.7], [-6.4, 0.6], [-4.9, 0.9], [-4.6, 2.2], [-3.2, 2.5], [-2.4, 3.6], [-1.1, 4.3]].map(p => V3(p[0], 0, p[1]))).getPoints(140);
+  st.forEach(p => (p.y = Math.max(heightAt(p.x, p.z), 0.3) + 0.04));
+  groups.nahal.add(ribbon(st, t => 0.45 + 1.5 * t * t, 0.1, streamM));
+  // צמחייה: עשבי דיונה לאורך הנחל ועל המדרגות, ודקלים בקבוצה אחת ולא בשורה
+  const gA = mat(0x7f9a45), gB = mat(0xb9a668), tuft = new THREE.SphereGeometry(0.3, 7, 5);
+  const grass = (x, z, k = 1) => { const o = new THREE.Mesh(tuft, rnd() < 0.55 ? gA : gB); { const q = k * (0.6 + rnd() * 0.6); o.scale.set(q, q * 0.75, q); } o.position.set(x, Math.max(heightAt(x, z), 0) + 0.1, z); o.castShadow = true; groups.nahal.add(o); };
+  st.forEach((p, i) => { if (i % 5 === 0) { grass(p.x + 0.6 + rnd() * 0.5, p.z - 0.5 - rnd() * 0.4); grass(p.x - 0.7 - rnd() * 0.5, p.z + 0.5 + rnd() * 0.5); } });
+  for (let i = 0; i < 24; i++) { const t = rnd() * Math.PI * 2, r = 2 + rnd() * 3.4; grass(c0.x + r * Math.cos(t) - 0.6, c0.y + r * Math.sin(t) - 0.5); }
+  for (let i = 0; i < 26; i++) { const p = basin[Math.floor(60 + rnd() * 75) % 180]; grass(p.x * 1.05 + rnd() * 0.6, p.y * 1.06 + rnd() * 0.6, 1.1); }
+  const palm = (x, z, h) => { const y0 = heightAt(x, z), tr = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, h, 8), mat(0x8b7355)); tr.position.set(x, y0 + h / 2, z); tr.rotation.z = (rnd() - 0.5) * 0.12; tr.castShadow = true; groups.nahal.add(tr);
+    for (let k = 0; k < 9; k++) { const g = new THREE.ConeGeometry(0.3, 2.8, 4); g.translate(0, 1.4, 0); const f = new THREE.Mesh(g, mat(0x5f7d34)); f.position.set(x, y0 + h, z); f.rotation.set(0, k / 9 * Math.PI * 2, 0); f.rotateZ(1.0 + rnd() * 0.4); f.castShadow = true; groups.nahal.add(f); } };
+  palm(-10.6, -2.2, 8.5); palm(-9.3, -0.6, 7); palm(-11.2, 0.6, 9.5); palm(11.8, 3.4, 8); palm(-3.6, -4.6, 6.5);
+
+  // 7. קיר הכורכר עם השם, פונה אל הצומת
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(6.2, 1.15, 0.4), kurkar); plate.position.set(6.4, 0.58, 5.25); plate.rotation.y = -0.236; plate.castShadow = true; groups.dune.add(plate);
+  const nc = document.createElement('canvas'); nc.width = 1024; nc.height = 180; const nx = nc.getContext('2d'); nx.fillStyle = '#dcc9a2'; nx.fillRect(0, 0, 1024, 180);
+  nx.fillStyle = '#4a3c2e'; nx.textBaseline = 'middle'; nx.direction = 'rtl'; nx.textAlign = 'right'; nx.font = 'bold 96px Heebo, Arial, sans-serif'; nx.fillText('אשדוד', 990, 96);
+  nx.font = '44px Heebo, Arial, sans-serif'; nx.fillText('ים. נחל. שפך. דיונה. עיר', 640, 100);
+  const nt = new THREE.CanvasTexture(nc); nt.colorSpace = THREE.SRGBColorSpace;
+  const name = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.05), new THREE.MeshBasicMaterial({ map: nt })); name.position.set(6.4 + 0.21 * Math.sin(-0.236), 0.6, 5.25 + 0.21 * Math.cos(-0.236)); name.rotation.y = -0.236; groups.dune.add(name);
+  [[9.6, 3.4], [10.5, 2.9]].forEach(([x, z]) => { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 10, 6), mat(0xdddddd, { metalness: 0.6 })); pole.position.set(x, 5, z); gate.add(pole); });
+  applyAdj();
 
   // ---------- אמות מידה: אדם 1.7 מ', רכב, דקל ועמוד תאורה. לא חלק מהתכנון, ולא משתנות עם מחוון הגודל ----------
-  const ref = new THREE.Group(); scene.add(ref);
   const ink = mat(0x1d1d1d), white = mat(0xf4f4f4);
   const label = (text, x, y, z) => {
     const c = document.createElement('canvas'); c.width = 512; c.height = 96; const q = c.getContext('2d');
@@ -154,7 +180,9 @@ export function init(ELEMENTS, ll, adj, onAdj) {
     part(new THREE.CylinderGeometry(0.2, 0.15, 0.6, 10), ink, x, 1.15, z);
     part(new THREE.SphereGeometry(0.125, 12, 10), ink, x, 1.575, z);
   };
-  person(0.5, 10.2); person(1.3, 10.5); person(12.5, 7.5); person(-13, 6);
+  person(0.5, 10.2); person(1.3, 10.5); person(12.5, 7.5);
+  // שני אנשים על השביל עצמו: אחד בפסגת הדיונה ואחד על הגשר
+  [path[82], path[128]].forEach(p => { const g0 = new THREE.Group(); g0.position.set(p.x, p.y, p.z); ref.add(g0); [[0.13, 0.11, 0.85, 0.425], [0.2, 0.15, 0.6, 1.15]].forEach(([a1, b1, h1, y1]) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(a1, b1, h1, 10), ink); o.position.y = y1; g0.add(o); }); const hd = new THREE.Mesh(new THREE.SphereGeometry(0.125, 12, 10), ink); hd.position.y = 1.575; g0.add(hd); });
   label("אדם 1.70 מ'", 0.9, 2.5, 10.3);
   // רכב פרטי 4.4 מ'
   part(new THREE.BoxGeometry(4.4, 0.75, 1.8), white, -7, 0.6, 14.5);
@@ -165,10 +193,6 @@ export function init(ELEMENTS, ll, adj, onAdj) {
   part(new THREE.CylinderGeometry(0.07, 0.1, 8, 8), mat(0x8a8f94, { metalness: 0.6 }), 15.5, 4, 9);
   part(new THREE.BoxGeometry(1.4, 0.08, 0.14), mat(0x8a8f94, { metalness: 0.6 }), 14.9, 8, 9);
   label("עמוד תאורה 8 מ'", 15.5, 8.8, 9);
-  // דקל 9 מ'
-  part(new THREE.CylinderGeometry(0.2, 0.32, 8, 8), mat(0x8b7355), -16.5, 4, 9.5);
-  for (let k = 0; k < 8; k++) { const f = part(new THREE.ConeGeometry(0.35, 3, 4), mat(0x5f7d34), -16.5, 8.2, 9.5); f.geometry.translate(0, 1.5, 0); f.rotation.set(0, (k / 8) * Math.PI * 2, 0); f.rotateZ(1.15); }
-  label("דקל 9 מ'", -16.5, 10.2, 9.5);
   // סרגל 10 מ' על הקרקע, משבצת לכל מטר
   for (let i = 0; i < 10; i++) part(new THREE.BoxGeometry(1, 0.06, 0.35), i % 2 ? white : ink, 3.5 + i, 0.04, 12.5);
   label("סרגל 10 מ'", 8, 1.1, 12.5);
