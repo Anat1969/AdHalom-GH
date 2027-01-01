@@ -123,6 +123,8 @@ h3{font-size:var(--f2);font-weight:700;margin-bottom:4px}
 .three-ui button{background:rgba(255,255,255,.9);font-size:13.5px;text-align:right;display:flex;align-items:center;gap:8px}
 .three-ui button i{width:10px;height:10px;background:var(--c);display:inline-block}
 .three-ui button.off{opacity:.45}
+.three-adj{background:rgba(255,255,255,.9);font-size:13px;padding:6px 10px;display:flex;flex-direction:column;gap:2px}
+.three-adj input{width:150px;direction:ltr}
 .three-note{position:absolute;bottom:10px;right:12px;font-size:12px;color:var(--ink2);background:rgba(255,255,255,.85);padding:4px 10px}
 
 /* quotes */
@@ -406,7 +408,7 @@ body.present .pres-bar{display:flex}
   <h1>להקיף את השער לפני שבונים אותו</h1>
   <div id="three">
     <div class="three-ui" id="threeUi"></div>
-    <div class="three-note">גרירה לסיבוב · גלגלת לזום · מודל סכמטי לפי ההדמיות, לא תכנון. מוצגת כיכר אחת, והאתר בפועל הוא שתי רחבות עגולות בפינת הצומת.</div>
+    <div class="three-note">גרירה לסיבוב · גלגלת לזום · מודל סכמטי, לא תכנון. מונח על תצלום אוויר בנקודת הדקירה, על שתי הרחבות העגולות. הסיבוב והגודל משוערים: אפשר לכוון אותם במחוונים, והם נשמרים.</div>
   </div>
 </section>
 
@@ -647,7 +649,7 @@ function go(id){
   if(location.hash.slice(1)!==id)history.replaceState(null,'','#'+id);
   if(id==='location'&&!inited.map){inited.map=1;initMap()}
   if(id==='location'&&window._map)setTimeout(()=>_map.invalidateSize(),50);
-  if(id==='model'&&!inited.three){inited.three=1;import('./model3d.js').then(m=>m.init(ELEMENTS))}
+  if(id==='model'&&!inited.three){inited.three=1;import('./model3d.js').then(m=>{const d=(siteRec()||{}).data||{};window._three=m.init(ELEMENTS,siteLL(),{rot:d.rot||0,scale:d.scale||100},a=>{let r=siteRec();if(!r){r={id:'site-location',kind:'note',data:{type:'location'}};items.push(r)}Object.assign(r.data,a);save(r)})})}
 }
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);closeMenu();}
@@ -749,6 +751,7 @@ const PLACES=[
 ];
 let siteLayer,pinMode=false,satOn=false;
 function drawSite(){
+  if(window._three)_three.setSite(siteLL());
   const m=window._map;if(!m)return;
   const gate=siteLL(),rec=siteRec(),pinned=!!(rec&&rec.data&&rec.data.lat);
   PLACES[0].ll=gate;
@@ -792,7 +795,7 @@ function initMap(){
   m.on('click',e=>{
     if(!pinMode)return;
     let r=siteRec();if(!r){r={id:'site-location',kind:'note',data:{type:'location'}};items.push(r)}
-    r.data={type:'location',lat:+e.latlng.lat.toFixed(6),lng:+e.latlng.lng.toFixed(6),date:new Date().toISOString().slice(0,10)};
+    r.data={...r.data,type:'location',lat:+e.latlng.lat.toFixed(6),lng:+e.latlng.lng.toFixed(6),date:new Date().toISOString().slice(0,10)};
     drawSite();save(r);
   });
   drawSite();

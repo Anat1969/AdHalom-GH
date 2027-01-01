@@ -1,8 +1,13 @@
-// Schematic 3D model of the Ad Halom gateway roundabout (illustrative, not a design)
+// מודל תלת־ממד סכמטי של שער עד הלום: שתי רחבות עגולות בפינת שדרות מנחם בגין ומשה סנה.
+// הקרקע היא תצלום אוויר שממורכז על נקודת הדקירה (site-location). להמחשה, לא תכנון.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-export function init(ELEMENTS) {
+const U = 0.1125;            // מטר לכל מ"מ בדגם ההדפסה: המרחק בין מרכזי הרחבות יוצא כ-12.6 מ', כמו בתצלום האוויר
+const AXIS = 10 * Math.PI / 180; // הציר בין שתי הרחבות נוטה מעט צפונה בקצה המזרחי (הערכה מהתצלום)
+const Z = 19, TILES = 5;
+
+export function init(ELEMENTS, ll, adj, onAdj) {
   const host = document.getElementById('three');
   const W = () => host.clientWidth, Hh = () => host.clientHeight;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -12,116 +17,122 @@ export function init(ELEMENTS) {
   host.prepend(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0xeef1f2, 120, 260);
-  const cam = new THREE.PerspectiveCamera(40, W() / Hh(), 0.5, 600);
-  cam.position.set(-48, 26, 52);
+  const cam = new THREE.PerspectiveCamera(40, W() / Hh(), 0.3, 900);
+  cam.position.set(16, 15, 34);
   const ctl = new OrbitControls(cam, renderer.domElement);
-  ctl.target.set(0, 4, 0); ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * 0.48;
-  ctl.minDistance = 18; ctl.maxDistance = 160; ctl.autoRotate = true; ctl.autoRotateSpeed = 0.6;
+  ctl.target.set(0, 2.5, 0); ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * 0.49;
+  ctl.minDistance = 8; ctl.maxDistance = 240; ctl.autoRotate = true; ctl.autoRotateSpeed = 0.5;
   renderer.domElement.addEventListener('pointerdown', () => (ctl.autoRotate = false));
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xcbb89a, 0.9));
-  const sun = new THREE.DirectionalLight(0xfff2dd, 1.6);
-  sun.position.set(-40, 60, 30); sun.castShadow = true;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xcbb89a, 1.0));
+  const sun = new THREE.DirectionalLight(0xfff2dd, 1.7);
+  sun.position.set(-30, 45, 28); sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50 });
+  Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30 });
   scene.add(sun);
 
   const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, ...o });
-  const R = 18; // ~1 dunam island
-  const groups = {};
-  ELEMENTS.forEach(e => { groups[e.k] = new THREE.Group(); scene.add(groups[e.k]); });
-  const base = new THREE.Group(); scene.add(base);
 
-  // ground + road ring
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(200, 64), mat(0xd9d4c8));
-  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; base.add(ground);
-  const road = new THREE.Mesh(new THREE.RingGeometry(R + 1, R + 12, 96), mat(0x4a4a4a, { roughness: 1 }));
-  road.rotation.x = -Math.PI / 2; road.position.y = 0.02; road.receiveShadow = true; base.add(road);
-  // approach roads
-  [0, Math.PI / 2, Math.PI, -Math.PI / 2].forEach(a => {
-    const r = new THREE.Mesh(new THREE.PlaneGeometry(10, 120), mat(0x4a4a4a, { roughness: 1 }));
-    r.rotation.x = -Math.PI / 2; r.rotation.z = a; r.position.set(Math.sin(a) * 88, 0.015, Math.cos(a) * 88); base.add(r);
-  });
-  const curb = new THREE.Mesh(new THREE.CylinderGeometry(R + 1, R + 1, 0.5, 96), mat(0xe9e3d6));
-  curb.position.y = 0.25; curb.receiveShadow = true; base.add(curb);
-
-  // DUNE: sculpted low waves (terraced)
-  const duneMat = mat(0xcfb489);
-  for (let i = 0; i < 5; i++) {
-    const g = new THREE.CylinderGeometry(R - 2 - i * 2.6, R - 1 - i * 2.6, 0.55, 80, 1, false, Math.PI * 0.05, Math.PI * 1.05);
-    const m = new THREE.Mesh(g, duneMat); m.position.y = 0.5 + i * 0.55; m.castShadow = m.receiveShadow = true;
-    groups.dune.add(m);
-  }
-  // wave mounds
-  for (let i = 0; i < 3; i++) {
-    const s = new THREE.Mesh(new THREE.SphereGeometry(5 - i, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), duneMat);
-    s.scale.set(1.6, 0.55, 0.9); s.position.set(-6 + i * 3.5, 0.5, -6 + i * 2); s.rotation.y = 0.6; s.castShadow = true;
-    groups.dune.add(s);
-  }
-
-  // SEA: reflecting pool (half of island)
-  const pool = new THREE.Mesh(new THREE.CylinderGeometry(R - 3, R - 3, 0.3, 80, 1, false, Math.PI * 1.15, Math.PI * 0.75),
-    mat(0x3a6e8c, { roughness: 0.08, metalness: 0.3, transparent: true, opacity: 0.88 }));
-  pool.position.y = 0.6; groups.sea.add(pool);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(R - 3, 0.25, 8, 80, Math.PI * 0.75), mat(0xe9e3d6));
-  rim.rotation.x = -Math.PI / 2; rim.rotation.z = Math.PI * 1.15 - Math.PI / 2; rim.position.y = 0.75; groups.sea.add(rim);
-
-  // NAHAL: flowing stream crossing the island
-  const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-R + 2, 0.75, 6), new THREE.Vector3(-8, 0.75, 2), new THREE.Vector3(-2, 0.75, 5),
-    new THREE.Vector3(4, 0.75, 1), new THREE.Vector3(10, 0.75, -3), new THREE.Vector3(R - 3, 0.75, -6)]);
-  const stream = new THREE.Mesh(new THREE.TubeGeometry(curve, 80, 0.9, 8, false), mat(0x5d9bb5, { roughness: 0.1, metalness: 0.2 }));
-  stream.scale.y = 0.25; stream.position.y = 0.6; groups.nahal.add(stream);
-  // planting along stream
-  const green = mat(0x7f9a45);
-  for (let i = 0; i < 40; i++) {
-    const p = curve.getPoint(i / 40);
-    const b = new THREE.Mesh(new THREE.SphereGeometry(0.6 + Math.random() * 0.6, 8, 6), green);
-    b.position.set(p.x + (Math.random() - 0.5) * 5, 0.9, p.z + (Math.random() > 0.5 ? 2 : -2));
-    b.castShadow = true; groups.nahal.add(b);
-  }
-  // palms
-  const trunk = mat(0x8b7355), frond = mat(0x5f7d34);
-  [[-14, 8], [-10, 12], [12, 10], [14, -9], [-15, -6], [6, 14]].forEach(([x, z]) => {
-    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.4, 9, 8), trunk); t.position.set(x, 4.5, z); t.castShadow = true;
-    groups.nahal.add(t);
-    for (let k = 0; k < 7; k++) {
-      const f = new THREE.Mesh(new THREE.ConeGeometry(0.5, 4.5, 4), frond);
-      f.position.set(x, 9, z); f.rotation.z = 1.9; f.rotation.y = (k / 7) * Math.PI * 2; f.castShadow = true;
-      const piv = new THREE.Group(); piv.position.set(x, 9, z); f.position.set(0, 0, 0);
-      f.geometry.translate(0, 2.2, 0); f.rotation.set(0, 0, 1.6); piv.rotation.y = (k / 7) * Math.PI * 2; piv.add(f);
-      groups.nahal.add(piv);
+  // ---------- קרקע: תצלום אוויר סביב נקודת הדקירה ----------
+  const cnv = document.createElement('canvas'); cnv.width = cnv.height = TILES * 256;
+  const g2 = cnv.getContext('2d'); g2.fillStyle = '#d9d4c8'; g2.fillRect(0, 0, cnv.width, cnv.height);
+  const tex = new THREE.CanvasTexture(cnv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  let loadId = 0;
+  function setSite(p) {
+    if (!p) return;
+    const id = ++loadId, n = 2 ** Z, lat = p[0] * Math.PI / 180;
+    const xt = (p[1] + 180) / 360 * n, yt = (1 - Math.asinh(Math.tan(lat)) / Math.PI) / 2 * n;
+    const tx = Math.floor(xt), ty = Math.floor(yt), h = (TILES - 1) / 2;
+    const T = 40075016.686 * Math.cos(lat) / n, S = TILES * T, half = cnv.width / 2;
+    const px = (xt - (tx - h)) * 256, py = (yt - (ty - h)) * 256;
+    ground.scale.set(S, S, 1);
+    ground.position.set((half - px) / 256 * T, 0, (half - py) / 256 * T);
+    for (let i = 0; i < TILES; i++) for (let j = 0; j < TILES; j++) {
+      const im = new Image(); im.crossOrigin = 'anonymous';
+      im.onload = () => { if (id !== loadId) return; g2.drawImage(im, i * 256, j * 256); tex.needsUpdate = true; };
+      im.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${Z}/${ty - h + j}/${tx - h + i}`;
     }
+  }
+  setSite(ll);
+
+  // ---------- השער: אותה קומפוזיציה כמו דגם ההדפסה, במטרים ----------
+  const gate = new THREE.Group(); scene.add(gate);
+  // התאמה ידנית: סיבוב וגודל נשמרים יחד עם הדקירה, כדי שהמודל יישב על שתי הרחבות שבתצלום
+  const A = { rot: 0, scale: 100, ...(adj || {}) };
+  const applyAdj = () => { gate.rotation.y = AXIS + A.rot * Math.PI / 180; gate.scale.setScalar(A.scale / 100); };
+  applyAdj();
+  const groups = {};
+  ELEMENTS.forEach(e => { groups[e.k] = new THREE.Group(); gate.add(groups[e.k]); });
+  const base = new THREE.Group(); gate.add(base);
+  const X = x => (x - 6) * U, Y = z => z * U, Zs = y => -y * U;   // מ"מ של הדגם -> מטרים בסצנה
+  const put = (m, x, y, z, grp) => { m.position.set(X(x), Y(z), Zs(y)); m.castShadow = m.receiveShadow = true; grp.add(m); return m; };
+  const disc = (r, h, c) => { const g = new THREE.CylinderGeometry(r * U, r * U, h * U, 72); g.translate(0, h * U / 2, 0); return new THREE.Mesh(g, c); };
+
+  // קו המתאר: שני עיגולים מאוחדים, דיונה במערב ועיר במזרח
+  const eight = (ra, rb, neck, Cls) => {
+    const ax = X(-50), bx = X(62); ra *= U; rb *= U; neck *= U;
+    const f = Math.asin(neck / ra), s = Math.asin(neck / rb), pts = [], N = 64;
+    for (let i = 0; i <= N; i++) { const t = f + (2 * Math.PI - 2 * f) * i / N; pts.push(new THREE.Vector2(ax + ra * Math.cos(t), ra * Math.sin(t))); }
+    for (let i = 0; i <= N; i++) { const t = Math.PI + s + (2 * Math.PI - 2 * s) * i / N; pts.push(new THREE.Vector2(bx + rb * Math.cos(t), rb * Math.sin(t))); }
+    return new Cls(pts);
+  };
+  const slab = (shape, h, c) => { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: h * U, bevelEnabled: false, curveSegments: 48 }), c); m.rotation.x = -Math.PI / 2; m.castShadow = m.receiveShadow = true; return m; };
+  const kurkar = mat(0xdcc9a2), waterM = mat(0x3f86a3, { roughness: 0.08, metalness: 0.35, transparent: true, opacity: 0.9 });
+  const wall = eight(66, 50, 17, THREE.Shape); wall.holes.push(eight(63, 47, 14, THREE.Path));
+  base.add(slab(wall, 8, kurkar));
+  groups.sea.add(slab(eight(63, 47, 14, THREE.Shape), 6, waterM));
+
+  // דיונה: חמש טרסות ישיבה, גב רך ורמפה שיורדת אל הגשר
+  const cs = [0, 1, 2, 3, 4].map(i => [-50 + 1.5 * i, 2.5 * i]), rs = [46, 38, 30.5, 23.5, 17];
+  cs.forEach((c, i) => put(disc(rs[i], 6 + 3 * (i + 1), kurkar), c[0], c[1], 0, groups.dune));
+  const rows = [[0, 23.6, 26, 6, 0], [9, 23.3, 26, 6, 1.5], [17, 22, 24, 6, 2.5], [24, 19, 20, 5.5, 2.5], [31, 15.9, 16, 5, 1.5], [37, 13.1, 12, 4, 0.5], [41, 11.2, 8, 3, 0]];
+  const ball = new THREE.SphereGeometry(0.5, 24, 16);
+  for (let k = 0; k < rows.length - 1; k++) for (let t = 0; t < 1; t += 0.25) {
+    const [s, top, w, th, off] = rows[k].map((v, q) => v + (rows[k + 1][q] - v) * t);
+    const m = new THREE.Mesh(ball, kurkar); m.scale.set(w * U, th * U, w * U);
+    put(m, -44 + 0.857 * s + 0.514 * off, 10 - 0.514 * s + 0.857 * off, top - th / 2, groups.dune);
+  }
+  // ערוגות נטיעה על הטרסות (נחל: המסדרון הירוק)
+  const green = mat(0x7f9a45);
+  for (let i = 0; i < 4; i++) [[138 + 6 * i, 190 + 4 * i], [205 - 6 * i, 265 - 4 * i]].forEach(([a0, a1]) => {
+    const t = new THREE.Mesh(new THREE.TorusGeometry((rs[i] - 2.3) * U, 1.2 * U, 6, 24, (a1 - a0) * Math.PI / 180), green);
+    t.rotation.set(-Math.PI / 2, 0, a0 * Math.PI / 180); put(t, cs[i][0], cs[i][1], 6 + 3 * (i + 1), groups.nahal);
   });
+  // האגן העליון: המים גולשים ממנו אל המאגר
+  put(disc(38, 8, mat(0x6fb3c9, { roughness: 0.1, metalness: 0.3 })), 62, 0, 0, groups.nahal);
 
-  // SHEFECH: corten towers + bridge arc
-  const corten = mat(0x9c4f2a, { roughness: 0.7, metalness: 0.35 });
-  const towers = [[2, 13, 1.6], [4.2, 17, 1.4], [6.2, 11, 1.8], [3.4, 8, 1.3], [5.6, 20, 1.2], [7.8, 14, 1.4]];
-  towers.forEach(([x, h, w], i) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.5 + (i % 2) * 0.6), corten);
-    m.position.set(x, h / 2 + 0.6, -3 + (i % 3) * 1.1); m.rotation.y = 0.25 * (i % 2 ? 1 : -1); m.castShadow = true;
-    groups.shefech.add(m);
+  // במת העיר ומגדלי הקורטן, עם חלונות מוארים
+  put(disc(30, 13, kurkar), 62, 0, 0, groups.shefech);
+  const towers = [[-2, 7, -1, 5, 87, 82], [-7.5, -1, 2, 8, 67, 63], [-12, -4, -4, 3, 52, 47], [-5, 3, -7, 2, 38, 36], [-17, -11, -1, 4, 29, 26], [6, 11.5, 1, 7, 50, 54], [8, 15, -5, 2, 33, 36]];
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  towers.forEach(([x0, x1, y0, y1, hL, hR], i) => {
+    const w = (x1 - x0) * 1.2, d = (y1 - y0) * 1.2, h = Math.max(hL, hR);
+    const c = document.createElement('canvas'); c.width = 64; c.height = 512; const q = c.getContext('2d');
+    q.fillStyle = '#9c4a1f'; q.fillRect(0, 0, 64, 512);
+    const e = document.createElement('canvas'); e.width = 64; e.height = 512; const qe = e.getContext('2d');
+    qe.fillStyle = '#000'; qe.fillRect(0, 0, 64, 512);
+    if (i !== 3) { const cols = w > 9.5 ? 3 : 2; for (let r = 0; r < Math.floor(h / 3.4) - 2; r++) for (let k = 0; k < cols; k++) if (rnd() < 0.62) {
+      const wx = (k + 0.5) / cols * 64 - 6, wy = 512 - (r + 1.5) * 3.4 / h * 512;
+      q.fillStyle = '#ffd98a'; q.fillRect(wx, wy, 12, 9); qe.fillStyle = '#ffcf70'; qe.fillRect(wx, wy, 12, 9); } }
+    const tm = new THREE.CanvasTexture(c); tm.colorSpace = THREE.SRGBColorSpace;
+    const g = new THREE.BoxGeometry(w * U, h * U, d * U); g.translate(0, h * U / 2, 0);
+    const p = g.attributes.position;
+    for (let v = 0; v < p.count; v++) if (p.getY(v) > 0.01) p.setY(v, (p.getX(v) < 0 ? hL : hR) * U);
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tm, emissiveMap: new THREE.CanvasTexture(e), emissive: 0xffffff, emissiveIntensity: 1.2, roughness: 0.7, metalness: 0.3 }));
+    put(m, 64 + (x0 + x1) / 2 * 1.2, 3 + (y0 + y1) / 2 * 1.2, 12, groups.shefech);
   });
-  const arc = new THREE.Mesh(new THREE.TorusGeometry(8, 0.35, 10, 60, Math.PI), corten);
-  arc.scale.y = 0.35; arc.position.set(-3, 0.6, 3); arc.rotation.y = 0.5; arc.castShadow = true; groups.shefech.add(arc);
+  // הגשר: קשת קורטן אחת מעל המים, מהדיונה אל העיר
+  const arch = new THREE.Shape(); arch.moveTo(X(-9.6), Y(9)); arch.quadraticCurveTo(X(14), Y(29), X(38), Y(13));
+  arch.lineTo(X(34), Y(13)); arch.quadraticCurveTo(X(14), Y(25.4), X(-5.6), Y(9));
+  const br = new THREE.Mesh(new THREE.ExtrudeGeometry(arch, { depth: 7 * U, bevelEnabled: false, curveSegments: 32 }), mat(0x9c4a1f, { roughness: 0.7, metalness: 0.35 }));
+  br.position.z = Zs(3) - 3.5 * U; br.castShadow = true; groups.shefech.add(br);
+  // תרני דגל
+  [[54, 21], [62, 23], [70, 21]].forEach(([x, y]) => { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 9, 6), mat(0xdddddd, { metalness: 0.6 })); put(pole, x, y, 13 + 4.5 / U, base); });
 
-  // name stone "עד הלום" plate
-  const plate = new THREE.Mesh(new THREE.BoxGeometry(12, 1.2, 0.6), mat(0xe9e3d6));
-  plate.position.set(0, 0.9, R - 0.5); groups.dune.add(plate);
-  const cnv = document.createElement('canvas'); cnv.width = 512; cnv.height = 64;
-  const cx = cnv.getContext('2d'); cx.fillStyle = '#e9e3d6'; cx.fillRect(0, 0, 512, 64);
-  cx.fillStyle = '#5a4a3a'; cx.font = 'bold 40px Heebo, sans-serif'; cx.textAlign = 'center'; cx.direction = 'rtl'; cx.fillText('עד הלום · אשדוד', 256, 46);
-  const txt = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 1.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cnv) }));
-  txt.position.set(0, 0.9, R - 0.19); groups.dune.add(txt);
-
-  // flags
-  [[-3, 15], [0, 15.5]].forEach(([x, z]) => {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 12, 6), mat(0xdddddd, { metalness: 0.6 }));
-    p.position.set(x, 6, z); base.add(p);
-  });
-
-  // UI toggles
+  // ---------- כפתורים ----------
   const ui = document.getElementById('threeUi');
   ELEMENTS.forEach(e => {
     const b = document.createElement('button');
@@ -129,12 +140,25 @@ export function init(ELEMENTS) {
     b.onclick = () => { groups[e.k].visible = !groups[e.k].visible; b.classList.toggle('off', !groups[e.k].visible); };
     ui.appendChild(b);
   });
+  const view = (label, pos, tgt) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { ctl.autoRotate = false; cam.position.set(...pos); ctl.target.set(...tgt); }; ui.appendChild(b); };
   const rot = document.createElement('button'); rot.textContent = 'סיבוב אוטומטי';
   rot.onclick = () => (ctl.autoRotate = !ctl.autoRotate); ui.appendChild(rot);
-  const eye = document.createElement('button'); eye.textContent = 'מבט נהג מכביש 4';
-  eye.onclick = () => { ctl.autoRotate = false; cam.position.set(0, 1.6, 70); ctl.target.set(0, 6, 0); };
-  ui.appendChild(eye);
+  view('מבט נהג מהצומת', [20, 1.6, 26], [0, 3, 0]);
+  view('מבט על: הפינה בצומת', [0, 85, 1], [0, 0, 0]);
+
+  const slider = (label, key, min, max, unit) => {
+    const w = document.createElement('label'); w.className = 'three-adj';
+    const t = document.createElement('span'), r = document.createElement('input');
+    r.type = 'range'; r.min = min; r.max = max; r.value = A[key];
+    const show = () => (t.textContent = `${label}: ${A[key]}${unit}`); show();
+    r.oninput = () => { ctl.autoRotate = false; A[key] = +r.value; show(); applyAdj(); };
+    r.onchange = () => onAdj && onAdj({ rot: A.rot, scale: A.scale });
+    w.append(t, r); ui.appendChild(w);
+  };
+  slider('סיבוב הציר', 'rot', -180, 180, '°');
+  slider('גודל', 'scale', 50, 200, '%');
 
   addEventListener('resize', () => { cam.aspect = W() / Hh(); cam.updateProjectionMatrix(); renderer.setSize(W(), Hh()); });
   (function loop() { requestAnimationFrame(loop); ctl.update(); renderer.render(scene, cam); })();
+  return { setSite };
 }
