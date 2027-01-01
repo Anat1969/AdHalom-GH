@@ -1,10 +1,10 @@
 /* ===== אפיון ופרוגרמה · בקשה להצעה מתוקנת · מעקב הצעות · עדכונים ===== */
 (function(){
 const OFFICES={
-  ksm:{name:'קסם אדריכלים (KSM)',contact:'רועי לוין',greet:'רועי',to:'Roi@ksm-a.com',cc:'',phone:'03-9214510',file:'https://drive.google.com/file/d/1Lx6TbofnaPcItLhQskwqf7ZSK3hof-Cr/view',fileDate:'26.10.2026',
+  ksm:{name:'קסם אדריכלים (KSM)',contact:'רועי לוין',greet:'רועי',to:'Roi@ksm-a.com',cc:'',phone:'03-9214510',file:'docs/proposal-ksm-2026-10-26.pdf',fileDate:'26.10.2026',
     orig:{a:null,b:null,c:null,d:null,cons:0,renders:null,permit:35000,total:432000,exec:2000000,dur:null},
     origNote:'432,000 ₪ סכום כולל, לא פוצל לשלבים. כולל יועצים. היתר +35,000 ₪. אומדן ביצוע כ-2 מ\' ₪ בלי פירוט.'},
-  hqa:{name:'HQ Architects (HQA)',contact:'חמי גרא ודני ליטאי',greet:'דני וחמי',to:'dani@hqa.co.il',cc:'chemi@hqa.co.il',phone:'03-6951496',file:'https://drive.google.com/file/d/1f9HKs7axgYG6rjGH7DGaynjkJ49c_ZNX/view',fileDate:'29.11.2026',
+  hqa:{name:'HQ Architects (HQA)',contact:'חמי גרא ודני ליטאי',greet:'דני וחמי',to:'dani@hqa.co.il',cc:'chemi@hqa.co.il',phone:'03-6951496',file:'docs/proposal-hqa-2026-11-29.pdf',fileDate:'29.11.2026',
     orig:{a:88000,b:null,c:null,d:null,cons:null,renders:null,permit:null,total:null,exec:3000000,dur:'4–5.5 + 16–24'},
     origNote:'שלב א\' 88,000 ₪. שלב ב\' 12% מעלות הביצוע. יועצים, הדמיות והיתר אינם כלולים. אומדן ביצוע כ-3 מ\' ₪ (06.12).'},
 };
@@ -158,20 +158,21 @@ function pdf(key){const w=window.open('','_blank');w.document.write(docHtml());w
 function mail(key){
   const o=OFFICES[key],p=P();
   const body=mailText(key);
-  const subj='כיכר הכניסה עד הלום: פרוגרמה בסיסית ופרמטרים אחידים לתמחור';
+  const subj=SUBJ;
   location.href=`mailto:${o.to}?${o.cc?'cc='+encodeURIComponent(o.cc)+'&':''}subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
   const t=track(key); if(t.data.status==='draft'){t.data.status='sent';t.data.sent=new Date().toISOString().slice(0,10);upsert(t)}
 }
-function mailText(key){
+function mailText(key){const m=track(key).data.mail;return m&&m.trim()?m:defaultMail(key)}
+function defaultMail(key){
   const o=OFFICES[key],p=P();
   return `שלום ${o.greet},
 
-תודה על ההצעה לתכנון כיכר הכניסה לעיר בצומת עד הלום.
+תודה על ההצעה לתכנון שער הכניסה לעיר, בפינת שדרות מנחם בגין ושדרות משה סנה (עד הלום).
 קיבלנו שתי הצעות, וביניהן פער משמעותי, הן בעלות התכנון והן באומדן הביצוע.
 פער כזה מעיד בדרך כלל על הנחות ותכולה שונות, ולא רק על מחיר.
 
 כדי להשוות על אותו בסיס, הכנו מסמך פרוגרמה בסיסית עם פרמטרים אחידים, והוא מצורף למייל.
-יש בו שתי טבלאות למילוי: רכיבי עלות התכנון, ועלות משוערת לכל רכיב ביצוע.
+יש בו שתי טבלאות נפרדות למילוי: טבלה א לעלות התכנון, וטבלה ב לעלות הביצוע, רכיב אחר רכיב.
 מספרים משוערים מספיקים בשלב הזה, כי עוד לא נדרש תכנון ולא משולם שכר.
 החשוב הוא שההצעה תשקף נאמנה את הפרויקט, על כל רכיביו.
 
@@ -190,6 +191,7 @@ function track(key){
   return t;
 }
 function upsert(it){if(!items.includes(it))items.push(it);save(it);renderSpec()}
+const SUBJ='שער הכניסה לאשדוד (עד הלום): פרוגרמה אחידה, עלות תכנון ועלות ביצוע בנפרד';
 const STAT={draft:'טרם נשלח',sent:'נשלח, ממתין',got:'התקבלה הצעה מתוקנת',clar:'בהבהרות'};
 
 function renderSpec(){
@@ -204,7 +206,10 @@ function renderSpec(){
     <div class="rfp-g"><label>סטטוס<select data-k="${k}" data-f="status">${Object.entries(STAT).map(([v,l])=>`<option value="${v}" ${t.status===v?'selected':''}>${l}</option>`).join('')}</select></label>
     <label>נשלח<input type="date" data-k="${k}" data-f="sent" value="${t.sent||''}"></label>
     <label>התקבלה<input type="date" data-k="${k}" data-f="reply" value="${t.reply||''}"></label></div>
-    <div class="rfp-btn"><button data-mail="${k}">שליחה במייל</button></div>
+    <details class="rfp-m"><summary>המייל המוכן אל ${o.to}${o.cc?', העתק '+o.cc:''}</summary>
+      <textarea data-k="${k}" data-f="mail" rows="15">${mailText(k)}</textarea>
+      <p class="src">עריכה נשמרת בענן. נושא המייל: ${SUBJ}. לצרף את מסמך הפרוגרמה (הורדה כ-Word).</p></details>
+    <div class="rfp-btn"><button data-mail="${k}">פתיחה בתוכנת המייל</button><button data-copy="${k}">העתקת המייל</button></div>
     <p class="rfp-c">${o.contact} · <a href="tel:${o.phone.replace(/-/g,'')}">${o.phone}</a> · <a href="${o.file}" target="_blank" rel="noopener">ההצעה המקורית (${o.fileDate})</a></p>
     <p class="src">${o.origNote}</p></div>`}).join('');
   // comparison
@@ -233,7 +238,8 @@ document.addEventListener('change',e=>{
   upsert(t);
 });
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-dl],[data-pdf],[data-mail]'); if(!b)return;
+  const b=e.target.closest('[data-dl],[data-pdf],[data-mail],[data-copy]'); if(!b)return;
+  if(b.dataset.copy){navigator.clipboard.writeText(mailText(b.dataset.copy)).then(()=>{b.textContent='הועתק';setTimeout(()=>b.textContent='העתקת המייל',1500)});return}
   if(b.dataset.dl!==undefined)download();
   if(b.dataset.pdf!==undefined)pdf(b.dataset.pdf||null);
   if(b.dataset.mail)mail(b.dataset.mail);
