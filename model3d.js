@@ -66,7 +66,7 @@ export function init(ELEMENTS, ll, adj, onAdj) {
   const applyAdj = () => {
     gate.rotation.y = ref.rotation.y = AXIS + A.rot * Math.PI / 180; gate.scale.setScalar(A.scale / 100);
     const k = A.scale / 100, m = v => (v * k).toFixed(1);
-    if (dimBox) dimBox.innerHTML = `<b>מידות בגודל הזה</b><br>אורך האגן: ${m(26.2)} מ'<br>רוחב האגן: ${m(14.2)} מ'<br>פסגת הדיונה: ${m(3.7)} מ'<br>הלהב הגבוה: ${m(11.3)} מ'<br>שביל העץ: ${m(PATH_LEN)} מ'<br>דגם ההדפסה: 1:${Math.round(100 / k)}`;
+    if (dimBox) dimBox.innerHTML = `<b>מידות בגודל הזה</b><br>אורך האגן: ${m(26.2)} מ'<br>רוחב האגן: ${m(14.2)} מ'<br>פסגת הדיונה: ${m(3.8)} מ'<br>הלהב הגבוה: ${m(11.3)} מ'<br>שביל העץ: ${m(PATH_LEN)} מ'<br>דגם ההדפסה: 1:${Math.round(100 / k)}`;
   };
   const groups = {};
   ELEMENTS.forEach(e => { groups[e.k] = new THREE.Group(); gate.add(groups[e.k]); });
@@ -109,8 +109,10 @@ export function init(ELEMENTS, ll, adj, onAdj) {
   for (let i = 0; i < L; i++) { const v = lev(i), pts = [];
     for (let k = 0; k < 96; k++) { const t = k / 96 * Math.PI * 2, r = rad(t + v.tw) * v.s; pts.push(V2(v.c.x + r * Math.cos(t), v.c.y + r * Math.sin(t))); }
     groups.dune.add(slab(pts, 0, v.y, i % 2 ? kurkar2 : kurkar)); }
-  const heightAt = (x, z) => { let h = 0; for (let i = 0; i < L; i++) { const v = lev(i), dx = x - v.c.x, dz = z - v.c.y; if (Math.hypot(dx, dz) < rad(Math.atan2(dz, dx) + v.tw) * v.s) h = v.y; } return h; };
-  const crest = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), kurkar); crest.scale.set(2.5, 0.75, 1.5); crest.rotation.y = 0.7; crest.position.set(top.x + 0.2, 3.05, top.y); crest.castShadow = true; groups.dune.add(crest);
+  // כיפת הפסגה צומחת מהמדרגה הרביעית, בלי שוליים תלויים
+  const crestH = (x, z) => { const dx = x - (top.x + 0.2), dz = z - top.y, u = dx * Math.cos(0.7) - dz * Math.sin(0.7), v = dx * Math.sin(0.7) + dz * Math.cos(0.7), q = 1 - (u / 2.5) ** 2 - (v / 1.5) ** 2; return q > 0 ? 2.3 + 1.5 * Math.sqrt(q) : 0; };
+  const heightAt = (x, z) => { let h = 0; for (let i = 0; i < L; i++) { const v = lev(i), dx = x - v.c.x, dz = z - v.c.y; if (Math.hypot(dx, dz) < rad(Math.atan2(dz, dx) + v.tw) * v.s) h = v.y; } return Math.max(h, crestH(x, z)); };
+  const crest = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), kurkar); crest.scale.set(2.5, 1.5, 1.5); crest.rotation.y = 0.7; crest.position.set(top.x + 0.2, 2.3, top.y); crest.castShadow = true; groups.dune.add(crest);
 
   // 3. העיר: במה נמוכה בשתי מדרגות שיורדות אל המים
   const deck = (r0, cx, cz) => { const pts = []; for (let k = 0; k < 72; k++) { const t = k / 72 * Math.PI * 2, r = r0 * (1 + 0.18 * Math.cos(t + 2) + 0.1 * Math.cos(2 * t)); pts.push(V2(cx + r * Math.cos(t), cz + r * Math.sin(t))); } return pts; };
@@ -123,16 +125,20 @@ export function init(ELEMENTS, ll, adj, onAdj) {
     for (let y = 1.2; y < h - 0.8; y += 0.55) for (let cx = 0; cx < 2; cx++) if (rnd() < 0.6) { const X0 = 16 + cx * 24, Y0 = 512 - y / h * 512, s = 7; q.fillStyle = '#ffdc94'; q.fillRect(X0, Y0, s, s * 64 / 512 * h / w * 0.55); qe.fillStyle = '#ffcf70'; qe.fillRect(X0, Y0, s, s * 64 / 512 * h / w * 0.55); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     return new THREE.MeshStandardMaterial({ map: t, emissiveMap: new THREE.CanvasTexture(e), emissive: 0xffffff, emissiveIntensity: 1.3, roughness: 0.75, metalness: 0.3 }); };
-  for (let k = 0; k < 14; k++) { const t = Math.pow(k / 13, 0.9), p = finLine.getPoint(t), tg = finLine.getTangent(t), h = 0.55 * Math.pow(1.262, k), w = 3.0 - 0.155 * k;
+  // שתי קבוצות להבים משני צדי השביל: השביל עובר בשער שביניהן, ואף להב לא חוסם אותו
+  const FT = [0, 0.083, 0.154, 0.222, 0.288, 0.352, 0.415, 0.665, 0.699, 0.735, 0.77, 0.806, 0.84, 0.875];
+  for (let k = 0; k < 14; k++) { const t = FT[k], p = finLine.getPoint(t), tg = finLine.getTangent(t), h = 0.55 * Math.pow(1.262, k), w = 3.0 - 0.155 * k;
     const g = new THREE.BoxGeometry(w, h, 0.16); g.translate(0, h / 2, 0); const ps = g.attributes.position;
     for (let v = 0; v < ps.count; v++) if (ps.getY(v) > 0.01) ps.setY(v, h * (ps.getX(v) < 0 ? 1 : 0.9 - 0.02 * (k % 3)));
     g.computeVertexNormals();
     const f = new THREE.Mesh(g, k > 6 ? holes(h, w) : corten); f.position.set(p.x, k > 9 ? 0.9 : 0, p.z); f.rotation.y = -Math.atan2(tg.z, tg.x) + (k % 2 ? 0.2 : -0.14) + k * 0.04; f.castShadow = true; groups.shefech.add(f); }
 
-  // 5. סירקולציה: שביל עץ אחד, מהרחוב אל פסגת הדיונה, כגשר מעל המים, אל במת העיר וחזרה לרחוב
-  const raw = new THREE.CatmullRomCurve3([[-14, 0.1, 5.5], [-12.6, 0.6, 2.5], [-12.2, 1.2, -1.5], [-10.8, 2.0, -4.4], [-8.8, 3.0, -4.6], [-7.6, 3.75, -2.6], [-5, 3.2, -1.6], [-2.5, 2.8, -0.6], [0.5, 2.55, 0.2], [3, 2.25, 0.4], [5.2, 1.6, 0], [7.4, 1.02, -0.5], [10, 0.8, -2.2], [12.6, 0.55, -4.2], [14.6, 0.1, -5.8]].map(p => V3(...p))).getPoints(220);
-  raw.forEach(p => (p.y = Math.max(p.y, heightAt(p.x, p.z) + 0.05)));
-  const path = raw.map((p, i) => { let s = 0, c = 0; for (let j = Math.max(0, i - 5); j <= Math.min(raw.length - 1, i + 5); j++) { s += raw[j].y; c++; } return V3(p.x, Math.max(s / c, heightAt(p.x, p.z) + 0.05), p.z); });
+  // 5. סירקולציה: שביל עץ אחד, מהרחוב בספירלה על גב הדיונה אל הפסגה, כגשר מעל המים, אל במת העיר וחזרה לרחוב
+  const raw = new THREE.CatmullRomCurve3([[-14, 0.1, 5.5], [-12.3, 0.55, 3.5], [-11.0, 0.8, 1.59], [-10.43, 1.22, -1.18], [-9.64, 1.64, -2.76], [-8.88, 2.06, -3.79], [-8.03, 2.48, -4.08], [-7.9, 3.85, -2.5], [-5, 3.2, -1.6], [-2.5, 2.8, -0.6], [0.5, 2.55, 0.2], [3, 2.25, 0.4], [5.2, 1.6, 0], [7.4, 1.02, -0.5], [10, 0.8, -2.2], [12.6, 0.55, -4.2], [14.6, 0.1, -5.8]].map(p => V3(...p))).getPoints(220);
+  // השביל ברוחב 1.5 מ', ולכן הגובה נבדק גם בשוליו ולא רק בצירו
+  const hWide = (x, z) => Math.max(heightAt(x, z), heightAt(x + 0.6, z), heightAt(x - 0.6, z), heightAt(x, z + 0.6), heightAt(x, z - 0.6));
+  raw.forEach(p => (p.y = Math.max(p.y, hWide(p.x, p.z) + 0.05)));
+  const path = raw.map((p, i) => { let s = 0, c = 0; for (let j = Math.max(0, i - 5); j <= Math.min(raw.length - 1, i + 5); j++) { s += raw[j].y; c++; } return V3(p.x, Math.max(s / c, hWide(p.x, p.z) + 0.05), p.z); });
   let PATH_LEN = 0; path.forEach((p, i) => i && (PATH_LEN += p.distanceTo(path[i - 1])));
   groups.shefech.add(ribbon(path, () => 1.5, 0.14, wood));
   // מעקה ברזל דק, רק מעל המים
