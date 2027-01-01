@@ -104,6 +104,13 @@ h3{font-size:var(--f2);font-weight:700;margin-bottom:4px}
 
 /* map */
 #map{height:calc(100vh - 56px - 160px);min-height:380px;background:#eee}
+.map-box{position:relative}
+.map-tools{position:absolute;top:10px;right:10px;z-index:500;display:flex;gap:6px}
+.map-tools button{background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);font-size:14px}
+.map-tools button.on{background:var(--ink);color:#fff}
+#map.pin,#map.pin .leaflet-interactive{cursor:crosshair}
+.pin-hint{position:absolute;top:54px;right:10px;max-width:min(360px,80%);z-index:500;background:var(--mark);padding:8px 12px;font-size:14px;display:none;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.pin-hint.on{display:block}
 .map-wrap{display:grid;grid-template-columns:1.618fr 1fr;gap:28px}
 .legend li{list-style:none;display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:14.5px}
 .legend li i{flex:0 0 12px;height:12px;border-radius:50%;margin-top:6px;background:var(--c)}
@@ -373,14 +380,22 @@ body.present .pres-bar{display:flex}
 <!-- 4 location -->
 <section class="page" id="location">
   <div class="eyebrow">מיקום והקשר</div>
-  <h1>ארבעת נכסי הטבע ברדיוס 6 ק"מ מהשער</h1>
+  <h1>ארבעת נכסי הטבע ברדיוס <span id="siteRadius">6</span> ק"מ מהשער</h1>
   <div class="map-wrap">
-    <div id="map"></div>
+    <div class="map-box">
+      <div id="map"></div>
+      <div class="map-tools">
+        <button id="pinBtn" title="לחיצה על המפה קובעת ושומרת את מיקום השער">דקירת מיקום</button>
+        <button id="satBtn">תצלום אוויר</button>
+      </div>
+      <div class="pin-hint" id="pinHint">לחיצה על המפה קובעת את מיקום השער ושומרת מיד. אפשר ללחוץ שוב כדי לדייק, ובסוף "סיום דקירה".</div>
+    </div>
     <div>
-      <p style="font-size:15px">הכיכר יושבת ב<b>צומת עד הלום</b>, נקודת המפגש הראשונה של הנכנס מ<b>כביש 4</b>, בין <b>BIG</b>, <b>הרובע המיוחד</b> ו<b>רובע ההייטק</b>.</p>
+      <p style="font-size:15px">השער יושב ב<b>פינה הצפון־מערבית</b> של צומת <b>שדרות מנחם בגין</b> ו<b>שדרות משה סנה</b>, על <b>שתי רחבות עגולות קיימות</b> עם צמחייה. הוא לא באמצע הצומת.</p>
+      <p class="src" id="siteState" style="margin-top:6px"></p>
       <ul class="legend" id="legend" style="margin-top:12px"></ul>
-      <p class="src" style="margin-top:10px">הצומת, המחלף, הנחל, השפך והחולות: OpenStreetMap <span class="tag fact">עובדה</span>. מיקום הכיכר המדויק בצומת <span class="tag asm">משוער</span>.
-      לפי OSM נקודת הצומת רשומה בתחום <b>מועצה אזורית באר טוביה</b>: <span class="tag gap">לאמת שיפוט ובעלות</span></p>
+      <p class="src" style="margin-top:10px">המחלף, הנחל, השפך והחולות: OpenStreetMap <span class="tag fact">עובדה</span>. המרחקים מחושבים ממיקום השער, בקו אווירי.
+      החשש מתחום <b>מועצה אזורית באר טוביה</b> נגע לנקודת הצומת על כביש 4, ולא לאתר הזה: <span class="tag gap">לאמת שיפוט ובעלות לאתר עצמו</span></p>
     </div>
   </div>
 </section>
@@ -391,7 +406,7 @@ body.present .pres-bar{display:flex}
   <h1>להקיף את השער לפני שבונים אותו</h1>
   <div id="three">
     <div class="three-ui" id="threeUi"></div>
-    <div class="three-note">גרירה לסיבוב · גלגלת לזום · מודל סכמטי לפי ההדמיות, לא תכנון. קוטר הכיכר משוער כ-36 מ' (כדונם).</div>
+    <div class="three-note">גרירה לסיבוב · גלגלת לזום · מודל סכמטי לפי ההדמיות, לא תכנון. מוצגת כיכר אחת, והאתר בפועל הוא שתי רחבות עגולות בפינת הצומת.</div>
   </div>
 </section>
 
@@ -572,7 +587,7 @@ const MISS=[
  ['no','<b>אומדן ביצוע מבוסס</b>: פער של 50% בין המשרדים, ואצל HQA חסרים צמחייה, השקיה, תשתיות והסדרי תנועה.'],
  ['no','<b>יישור תכולה</b> בין ההצעות: יועצי הנדסה, חשמל ותאורה אינם ב-HQA.'],
  ['no','<b>מקור תקציב לביצוע</b> וגוף מבצע: חפ"א או אגף התשתיות.'],
- ['no','<b>שיפוט ובעלות קרקע</b>, ותיאום מול כביש 4 (נתיבי ישראל). <span class="tag asm">לבדוק</span>'],
+ ['no','<b>שיפוט ובעלות קרקע</b> בפינת שדרות מנחם בגין ומשה סנה, ומדידת שתי הרחבות העגולות. <span class="tag asm">לבדוק</span>'],
  ['no','<b>מדידה טופוגרפית</b> ותשתיות קיימות: בשתי ההצעות על חשבון העירייה.'],
  ['half','<b>מיפוי היסודות</b> אינו אחיד בין המצגות: נחל ושפך מוחלפים בין אוויר לאש.'],
  ['half','<b>לוח זמנים ואבני דרך</b> חסרים בהצעת קסם, ותוקף HQA פג ב-29.12.'],
@@ -716,27 +731,71 @@ document.getElementById('exec').oninput=calc;calc();
 })();
 
 /* ---------- map ---------- */
+// מיקום ברירת מחדל: משוער לפי מבט הרחוב ששלחה ענת (01.01.2027). דקירה על המפה מחליפה אותו ונשמרת בשורה site-location
+const SITE_DEF=[31.77886,34.66314];
+const siteRec=()=>items.find(i=>i.id==='site-location');
+const siteLL=()=>{const r=siteRec();return r&&r.data&&r.data.lat?[r.data.lat,r.data.lng]:SITE_DEF};
+const kmBetween=(a,b)=>{const R=6371,q=Math.PI/180,dl=(b[0]-a[0])*q,dn=(b[1]-a[1])*q,h=Math.sin(dl/2)**2+Math.cos(a[0]*q)*Math.cos(b[0]*q)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const distTxt=k=>k<1?`כ-${Math.round(k*100)*10} מ'`:`כ-${k.toFixed(1)} ק"מ`;
 const PLACES=[
- {n:'צומת עד הלום · שער הכניסה',ll:[31.76678,34.66754],c:'#111',r:11,t:'נקודת הכניסה הדרומית מכביש 4. מיקום הצומת לפי OSM.',main:1},
- {n:'מחלף עד הלום',ll:[31.7694,34.66761],c:'#777',r:6,t:'הנראות מהמחלף היא דרישת עיצוב: סימן ההיכר נקרא מכאן.'},
- {n:'BIG פאשן אשדוד',ll:[31.77617,34.66438],c:'#777',r:6,t:'מוקד מסחרי סמוך לכניסה.'},
- {n:'נחל לכיש · הנחל',ll:[31.77112,34.67490],c:'#7f9a45',r:8,t:'הנחל עובר כ-600 מ\' מהצומת: המסדרון האקולוגי שנכנס אל העיר.'},
- {n:'חולות אשדוד · הדיונה',ll:[31.76035,34.63315],c:'#b8955a',r:8,t:'שמורת החולות, כ-3.3 ק"מ מערבית לשער: זיכרון הכורכר.'},
- {n:'שפך נחל לכיש · השפך',ll:[31.81524,34.63932],c:'#b5643a',r:8,t:'מים מתוקים פוגשים מלוחים, מדרום לנמל.'},
- {n:'חוף אשדוד · הים',ll:[31.7905,34.6235],c:'#3a6e8c',r:8,t:'הגבול המערבי, כ-5 ק"מ מהשער. מיקום משוער.'},
+ {n:'שער הכניסה · שתי הרחבות העגולות',c:'#111',r:11,main:1,t:()=>'הפינה הצפון־מערבית של צומת שדרות מנחם בגין ושדרות משה סנה.'},
+ {n:'צומת עד הלום · כביש 4',ll:[31.76678,34.66754],c:'#777',r:6,t:d=>`נקודת הצומת לפי OSM, ${d} מהשער. השער עצמו לא נמצא כאן.`},
+ {n:'מחלף עד הלום',ll:[31.7694,34.66761],c:'#777',r:6,t:d=>`${d} מהשער. ממנו נכנסים לעיר.`},
+ {n:'BIG פאשן אשדוד',ll:[31.77617,34.66438],c:'#777',r:6,t:d=>`מוקד מסחרי סמוך, ${d} מהשער.`},
+ {n:'נחל לכיש · הנחל',ll:[31.77112,34.67490],c:'#7f9a45',r:8,el:1,t:d=>`הנחל עובר ${d} מהשער: המסדרון האקולוגי שנכנס אל העיר.`},
+ {n:'חולות אשדוד · הדיונה',ll:[31.76035,34.63315],c:'#b8955a',r:8,el:1,t:d=>`שמורת החולות, ${d} מהשער: זיכרון הכורכר.`},
+ {n:'שפך נחל לכיש · השפך',ll:[31.81524,34.63932],c:'#b5643a',r:8,el:1,t:d=>`מים מתוקים פוגשים מלוחים, ${d} מהשער.`},
+ {n:'חוף אשדוד · הים',ll:[31.7905,34.6235],c:'#3a6e8c',r:8,el:1,t:d=>`הגבול המערבי, ${d} מהשער. מיקום משוער.`},
 ];
-function initMap(){
-  const m=L.map('map',{zoomControl:true,attributionControl:true}).setView([31.795,34.645],13);window._map=m;
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(m);
-  const gate=PLACES[0].ll;
-  PLACES.forEach((p,i)=>{
-    if(!p.main&&['#7f9a45','#b8955a','#b5643a','#3a6e8c'].includes(p.c))
-      L.polyline([p.ll,gate],{color:p.c,weight:2,dashArray:'4 6',opacity:.8}).addTo(m);
-    p.mk=L.circleMarker(p.ll,{radius:p.r,color:'#fff',weight:2,fillColor:p.c,fillOpacity:1}).addTo(m).bindPopup(`<b>${p.n}</b><br>${p.t}`);
+let siteLayer,pinMode=false,satOn=false;
+function drawSite(){
+  const m=window._map;if(!m)return;
+  const gate=siteLL(),rec=siteRec(),pinned=!!(rec&&rec.data&&rec.data.lat);
+  PLACES[0].ll=gate;
+  if(siteLayer)siteLayer.remove();
+  siteLayer=L.layerGroup().addTo(m);
+  let far=0;
+  PLACES.forEach(p=>{
+    const k=kmBetween(gate,p.ll);p.txt=p.t(distTxt(k));
+    if(p.el){far=Math.max(far,k);L.polyline([p.ll,gate],{color:p.c,weight:2,dashArray:'4 6',opacity:.8}).addTo(siteLayer)}
+    p.mk=L.circleMarker(p.ll,p.main&&pinMode?{radius:9,color:'#ffe94d',weight:3,fillOpacity:0,interactive:false}:{radius:p.r,color:'#fff',weight:2,fillColor:p.c,fillOpacity:1,interactive:!pinMode}).addTo(siteLayer).bindPopup(`<b>${p.n}</b><br>${p.txt}`);
   });
-  L.circle(gate,{radius:110,color:'#111',weight:1,fillOpacity:.06,dashArray:'3 4'}).addTo(m);
-  document.getElementById('legend').innerHTML=PLACES.map((p,i)=>`<li data-i="${i}" style="--c:${p.c}"><i></i><div><b>${p.n}</b><br><span style="color:var(--ink2)">${p.t}</span></div></li>`).join('');
-  document.querySelectorAll('#legend li').forEach(li=>li.onclick=()=>{const p=PLACES[li.dataset.i];m.flyTo(p.ll,p.main?17:14);p.mk.openPopup()});
+  L.circle(gate,{radius:25,color:pinned?'#111':'#b5643a',weight:1.5,fillOpacity:.08,dashArray:'3 4',interactive:false}).addTo(siteLayer);
+  document.getElementById('siteRadius').textContent=Math.ceil(far);
+  document.getElementById('siteState').innerHTML=pinned
+    ?`מיקום השער: ${gate[0].toFixed(5)}, ${gate[1].toFixed(5)}. נדקר על המפה ב-${dfmt(rec.data.date)} <span class="tag fact">עובדה</span>`
+    :`מיקום השער: ${gate[0].toFixed(5)}, ${gate[1].toFixed(5)}. לפי מבט הרחוב, עוד לא נדקר <span class="tag asm">משוער</span>`;
+  document.getElementById('legend').innerHTML=PLACES.map((p,i)=>`<li data-i="${i}" style="--c:${p.c}"><i></i><div><b>${p.n}</b><br><span style="color:var(--ink2)">${p.txt}</span></div></li>`).join('');
+  document.querySelectorAll('#legend li').forEach(li=>li.onclick=()=>{const p=PLACES[li.dataset.i];m.flyTo(p.ll,p.main?19:14);p.mk.openPopup()});
+}
+function setPin(on){
+  pinMode=on;const m=window._map;
+  document.getElementById('pinBtn').classList.toggle('on',on);
+  document.getElementById('pinBtn').textContent=on?'סיום דקירה':'דקירת מיקום';
+  document.getElementById('pinHint').classList.toggle('on',on);
+  document.getElementById('map').classList.toggle('pin',on);
+  if(on){setSat(true);m.closePopup();m.flyTo(siteLL(),19)}
+  drawSite();
+}
+function setSat(on){
+  satOn=on;const m=window._map;
+  if(on){m.removeLayer(m._osm);m._sat.addTo(m)}else{m.removeLayer(m._sat);m._osm.addTo(m)}
+  document.getElementById('satBtn').classList.toggle('on',on);
+  document.getElementById('satBtn').textContent=on?'מפה':'תצלום אוויר';
+}
+function initMap(){
+  const m=L.map('map',{zoomControl:true,attributionControl:true,maxZoom:21}).setView([31.795,34.645],13);window._map=m;
+  m._osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxNativeZoom:19,maxZoom:21}).addTo(m);
+  m._sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'© Esri, Maxar',maxNativeZoom:19,maxZoom:21});
+  document.getElementById('pinBtn').onclick=()=>setPin(!pinMode);
+  document.getElementById('satBtn').onclick=()=>setSat(!satOn);
+  m.on('click',e=>{
+    if(!pinMode)return;
+    let r=siteRec();if(!r){r={id:'site-location',kind:'note',data:{type:'location'}};items.push(r)}
+    r.data={type:'location',lat:+e.latlng.lat.toFixed(6),lng:+e.latlng.lng.toFixed(6),date:new Date().toISOString().slice(0,10)};
+    drawSite();save(r);
+  });
+  drawSite();
 }
 
 /* ---------- cloud store (Supabase, no login) ---------- */
@@ -770,12 +829,13 @@ const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const dfmt=d=>d?d.split('-').reverse().slice(0,2).join('.')+'.'+d.slice(2,4):'';
 function render(){
   setTimeout(()=>window.renderExtra&&renderExtra(),0);
+  drawSite();
   const tasks=items.filter(i=>i.kind==='task');
   const today=new Date().toISOString().slice(0,10);
   document.getElementById('board').innerHTML=COLS.map(([k,l])=>{
     const list=tasks.filter(t=>t.data.s===k).sort((a,b)=>(a.data.d||'').localeCompare(b.data.d||''));
     return `<div class="col" data-col="${k}"><h3><span>${l}</span><span>${list.length}</span></h3>${list.map(t=>`<div class="task" draggable="true" data-id="${t.id}">${esc(t.data.t)}<div class="meta"><span>${esc(t.data.o)}</span><span class="${k!=='done'&&t.data.d&&t.data.d<today?'bad':''}">${dfmt(t.data.d)}</span></div><div class="acts">${COLS.filter(c=>c[0]!==k).map(c=>`<button data-mv="${c[0]}">${c[1]}</button>`).join('')}<button data-del="1">מחיקה</button></div></div>`).join('')}</div>`}).join('');
-  const log=items.filter(i=>i.kind!=='task').sort((a,b)=>(b.data.d||'').localeCompare(a.data.d||''));
+  const log=items.filter(i=>i.kind!=='task'&&i.kind!=='note').sort((a,b)=>(b.data.d||'').localeCompare(a.data.d||''));
   document.getElementById('log').innerHTML=log.map(l=>`<li><time>${dfmt(l.data.d)}</time><span>${esc(l.data.t)}</span></li>`).join('');
 }
 document.getElementById('board').addEventListener('click',e=>{
