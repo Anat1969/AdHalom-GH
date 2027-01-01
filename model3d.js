@@ -61,7 +61,12 @@ export function init(ELEMENTS, ll, adj, onAdj) {
   const gate = new THREE.Group(); scene.add(gate);
   // התאמה ידנית: סיבוב וגודל נשמרים יחד עם הדקירה, כדי שהמודל יישב על שתי הרחבות שבתצלום
   const A = { rot: 0, scale: 100, ...(adj || {}) };
-  const applyAdj = () => { gate.rotation.y = AXIS + A.rot * Math.PI / 180; gate.scale.setScalar(A.scale / 100); };
+  let dimBox = null;
+  const applyAdj = () => {
+    gate.rotation.y = AXIS + A.rot * Math.PI / 180; gate.scale.setScalar(A.scale / 100);
+    const k = U * A.scale / 100, m = v => (v * k).toFixed(1);
+    if (dimBox) dimBox.innerHTML = `<b>מידות בגודל הזה</b><br>אורך כולל: ${m(228)} מ'<br>אגן הדיונה: קוטר ${m(132)} מ'<br>אגן העיר: קוטר ${m(100)} מ'<br>המגדל הגבוה: ${m(99)} מ'<br>דגם ההדפסה: 1:${Math.round(k * 1000)}`;
+  };
   applyAdj();
   const groups = {};
   ELEMENTS.forEach(e => { groups[e.k] = new THREE.Group(); gate.add(groups[e.k]); });
@@ -132,6 +137,42 @@ export function init(ELEMENTS, ll, adj, onAdj) {
   // תרני דגל
   [[54, 21], [62, 23], [70, 21]].forEach(([x, y]) => { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 9, 6), mat(0xdddddd, { metalness: 0.6 })); put(pole, x, y, 13 + 4.5 / U, base); });
 
+  // ---------- אמות מידה: אדם 1.7 מ', רכב, דקל ועמוד תאורה. לא חלק מהתכנון, ולא משתנות עם מחוון הגודל ----------
+  const ref = new THREE.Group(); scene.add(ref);
+  const ink = mat(0x1d1d1d), white = mat(0xf4f4f4);
+  const label = (text, x, y, z) => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 96; const q = c.getContext('2d');
+    q.font = 'bold 44px Heebo, Arial, sans-serif'; const w = q.measureText(text).width + 36;
+    q.fillStyle = 'rgba(255,255,255,.92)'; q.fillRect(256 - w / 2, 14, w, 68);
+    q.fillStyle = '#1d1d1d'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.direction = 'rtl'; q.fillText(text, 256, 50);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); sp.scale.set(4.2, 0.79, 1); sp.position.set(x, y, z); sp.renderOrder = 9; ref.add(sp);
+  };
+  const part = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; ref.add(o); return o; };
+  const person = (x, z) => {            // גובה כולל 1.70 מ'
+    part(new THREE.CylinderGeometry(0.13, 0.11, 0.85, 10), ink, x, 0.425, z);
+    part(new THREE.CylinderGeometry(0.2, 0.15, 0.6, 10), ink, x, 1.15, z);
+    part(new THREE.SphereGeometry(0.125, 12, 10), ink, x, 1.575, z);
+  };
+  person(0.5, 10.2); person(1.3, 10.5); person(12.5, 7.5); person(-13, 6);
+  label("אדם 1.70 מ'", 0.9, 2.5, 10.3);
+  // רכב פרטי 4.4 מ'
+  part(new THREE.BoxGeometry(4.4, 0.75, 1.8), white, -7, 0.6, 14.5);
+  part(new THREE.BoxGeometry(2.3, 0.6, 1.6), mat(0x2b2f33), -7.2, 1.25, 14.5);
+  [-1.4, 1.4].forEach(dx => [-0.9, 0.9].forEach(dz => { const w = part(new THREE.CylinderGeometry(0.32, 0.32, 0.2, 14), ink, -7 + dx, 0.32, 14.5 + dz); w.rotation.x = Math.PI / 2; }));
+  label("רכב 4.4 מ'", -7, 2.4, 14.5);
+  // עמוד תאורה 8 מ'
+  part(new THREE.CylinderGeometry(0.07, 0.1, 8, 8), mat(0x8a8f94, { metalness: 0.6 }), 15.5, 4, 9);
+  part(new THREE.BoxGeometry(1.4, 0.08, 0.14), mat(0x8a8f94, { metalness: 0.6 }), 14.9, 8, 9);
+  label("עמוד תאורה 8 מ'", 15.5, 8.8, 9);
+  // דקל 9 מ'
+  part(new THREE.CylinderGeometry(0.2, 0.32, 8, 8), mat(0x8b7355), -16.5, 4, 9.5);
+  for (let k = 0; k < 8; k++) { const f = part(new THREE.ConeGeometry(0.35, 3, 4), mat(0x5f7d34), -16.5, 8.2, 9.5); f.geometry.translate(0, 1.5, 0); f.rotation.set(0, (k / 8) * Math.PI * 2, 0); f.rotateZ(1.15); }
+  label("דקל 9 מ'", -16.5, 10.2, 9.5);
+  // סרגל 10 מ' על הקרקע, משבצת לכל מטר
+  for (let i = 0; i < 10; i++) part(new THREE.BoxGeometry(1, 0.06, 0.35), i % 2 ? white : ink, 3.5 + i, 0.04, 12.5);
+  label("סרגל 10 מ'", 8, 1.1, 12.5);
+
   // ---------- כפתורים ----------
   const ui = document.getElementById('threeUi');
   ELEMENTS.forEach(e => {
@@ -141,24 +182,31 @@ export function init(ELEMENTS, ll, adj, onAdj) {
     ui.appendChild(b);
   });
   const view = (label, pos, tgt) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { ctl.autoRotate = false; cam.position.set(...pos); ctl.target.set(...tgt); }; ui.appendChild(b); };
+  const rb = document.createElement('button'); rb.innerHTML = `<i style="--c:#1d1d1d"></i>קנה מידה · אדם 1.70 מ'`;
+  rb.onclick = () => { ref.visible = !ref.visible; rb.classList.toggle('off', !ref.visible); }; ui.appendChild(rb);
   const rot = document.createElement('button'); rot.textContent = 'סיבוב אוטומטי';
   rot.onclick = () => (ctl.autoRotate = !ctl.autoRotate); ui.appendChild(rot);
   view('מבט נהג מהצומת', [20, 1.6, 26], [0, 3, 0]);
+  view('גובה עיני אדם, ליד השער', [4, 1.6, 24], [1, 3.2, 0]);
   view('מבט על: הפינה בצומת', [0, 85, 1], [0, 0, 0]);
 
+  const sync = [];
   const slider = (label, key, min, max, unit) => {
     const w = document.createElement('label'); w.className = 'three-adj';
     const t = document.createElement('span'), r = document.createElement('input');
     r.type = 'range'; r.min = min; r.max = max; r.value = A[key];
     const show = () => (t.textContent = `${label}: ${A[key]}${unit}`); show();
+    sync.push(() => { r.value = A[key]; show(); });
     r.oninput = () => { ctl.autoRotate = false; A[key] = +r.value; show(); applyAdj(); };
     r.onchange = () => onAdj && onAdj({ rot: A.rot, scale: A.scale });
     w.append(t, r); ui.appendChild(w);
   };
   slider('סיבוב הציר', 'rot', -180, 180, '°');
   slider('גודל', 'scale', 50, 200, '%');
+  dimBox = document.createElement('div'); dimBox.className = 'three-dim'; host.appendChild(dimBox); applyAdj();
 
   addEventListener('resize', () => { cam.aspect = W() / Hh(); cam.updateProjectionMatrix(); renderer.setSize(W(), Hh()); });
   (function loop() { requestAnimationFrame(loop); ctl.update(); renderer.render(scene, cam); })();
-  return { setSite };
+  const setAdj = a => { if (!a) return; Object.assign(A, a); sync.forEach(f => f()); applyAdj(); };
+  return { setSite, setAdj };
 }
