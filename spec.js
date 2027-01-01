@@ -1,14 +1,14 @@
 /* ===== אפיון ופרוגרמה · בקשה להצעה מתוקנת · מעקב הצעות · עדכונים ===== */
 (function(){
 const OFFICES={
-  ksm:{name:'קסם אדריכלים (KSM)',contact:'רועי לוין',greet:'רועי',to:'Roi@ksm-a.com',cc:'',
+  ksm:{name:'קסם אדריכלים (KSM)',contact:'רועי לוין',greet:'רועי',to:'Roi@ksm-a.com',cc:'',phone:'03-9214510',file:'https://drive.google.com/file/d/1Lx6TbofnaPcItLhQskwqf7ZSK3hof-Cr/view',fileDate:'26.10.2026',
     orig:{a:null,b:null,c:null,d:null,cons:0,renders:null,permit:35000,total:432000,exec:2000000,dur:null},
     origNote:'432,000 ₪ סכום כולל, לא פוצל לשלבים. כולל יועצים. היתר +35,000 ₪. אומדן ביצוע כ-2 מ\' ₪ בלי פירוט.'},
-  hqa:{name:'HQ Architects (HQA)',contact:'חמי גרא ודני ליטאי',greet:'דני וחמי',to:'dani@hqa.co.il',cc:'chemi@hqa.co.il',
+  hqa:{name:'HQ Architects (HQA)',contact:'חמי גרא ודני ליטאי',greet:'דני וחמי',to:'dani@hqa.co.il',cc:'chemi@hqa.co.il',phone:'03-6951496',file:'https://drive.google.com/file/d/1f9HKs7axgYG6rjGH7DGaynjkJ49c_ZNX/view',fileDate:'29.11.2026',
     orig:{a:88000,b:null,c:null,d:null,cons:null,renders:null,permit:null,total:null,exec:3000000,dur:'4–5.5 + 16–24'},
     origNote:'שלב א\' 88,000 ₪. שלב ב\' 12% מעלות הביצוע. יועצים, הדמיות והיתר אינם כלולים. אומדן ביצוע כ-3 מ\' ₪ (06.12).'},
 };
-const DEF={area:'1.3',exec:'3,000,000',due:'2026-12-18',valid:'90'};
+const DEF={area:'1.3',exec:'3,000,000',due:'2027-01-15',valid:'90'};
 const CONS=['קונסטרוקציה: האלמנט, ביסוס ומבני מים','מים ומזרקות','חשמל ותאורה נופית','ניקוז ותשתיות','השקיה ואגרונומיה, כולל סקר עצים','קרקע וביסוס','תנועה, בטיחות ונגישות','כמאי ואומדן','ליווי ייצור האלמנט'];
 const CHAPTERS=[['earth','עבודות הכנה ועפר'],['frame','האלמנט המונומנטלי: מסגרות וקורטן, ייצור והרכבה'],['concrete','בטונים וקונסטרוקציה: ביסוס וקירות'],['water','מערכת מים: מאגר, נחל, סחרור וחדר מכונות'],['elec','חשמל ותאורה'],['clad','חיפויים, ריצוף וגמרים'],['plant','צמחייה והשקיה'],['infra','תשתיות וניקוז'],['traffic','הסדרי תנועה זמניים'],['bm','בלתי צפויים']];
 const FEE_ROWS=[['a','שלב א\': קונספט ועד 3 חלופות','ניתוח, חלופות, הדמיות, אומדן לכל חלופה. בסיום: שער החלטה'],['b','שלב ב\': תכנון מוקדם','החלופה הנבחרת, תיאום יועצים, אומדן ±15%'],['c','שלב ג\': תכנון מפורט ומכרז','תוכניות ופרטים, מפרט, כתב כמויות, מסמכי מכרז'],['d','שלב ד\': ליווי ופיקוח עליון','ליווי ייצור וביצוע, דוגמאות, מסירה'],['cons','יועצים',''],['renders','הדמיות פוטו־ריאליסטיות',''],['permit','היתר ואישורים (אופציה)','']];
@@ -205,6 +205,7 @@ function renderSpec(){
     <label>נשלח<input type="date" data-k="${k}" data-f="sent" value="${t.sent||''}"></label>
     <label>התקבלה<input type="date" data-k="${k}" data-f="reply" value="${t.reply||''}"></label></div>
     <div class="rfp-btn"><button data-mail="${k}">שליחה במייל</button></div>
+    <p class="rfp-c">${o.contact} · <a href="tel:${o.phone.replace(/-/g,'')}">${o.phone}</a> · <a href="${o.file}" target="_blank" rel="noopener">ההצעה המקורית (${o.fileDate})</a></p>
     <p class="src">${o.origNote}</p></div>`}).join('');
   // comparison
   const exec=+String(p.exec).replace(/[^\d]/g,'')||3000000, hx=OFFICES.hqa.orig.exec, kx=OFFICES.ksm.orig.exec, hq=88000+0.12*hx;
