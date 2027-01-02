@@ -363,6 +363,39 @@ export function init(ELEMENTS, ll, adj, onAdj, design, onDesign) {
   rb.onclick = () => { ref.visible = !ref.visible; rb.classList.toggle('off', !ref.visible); }; ui.appendChild(rb);
   const eb = document.createElement('button'); eb.innerHTML = '<b>עריכה על המודל</b>';
   eb.onclick = () => { E.on = !E.on; E.sel = null; ctl.autoRotate = false; eb.classList.toggle('on', E.on); handles(); }; ui.appendChild(eb);
+  // ---------- הורדה לסקצ'אפ: המודל כפי שהוא עכשיו, במטרים, בלי אמות המידה ובלי ידיות העריכה ----------
+  // כל אלמנט וכל חומר הם גוף נפרד עם צבע. חלונות המגדלים ושם העיר הם ציור על החומר, ולכן אינם בקובץ
+  const NAMES = { sea: 'Water', nahal: 'Stream_Plants', shefech: 'Towers_Path', dune: 'Dune_Wall' };
+  function solids() {
+    const out = new Map(), k = A.scale / 100, v = new THREE.Vector3(), inv = new THREE.Matrix4();
+    gate.updateMatrixWorld(true); inv.copy(gate.matrixWorld).invert();
+    Object.entries(groups).forEach(([key, grp]) => grp.traverse(o => { if (!o.isMesh) return;
+      const g = o.geometry, P = g.attributes.position, I = g.index, n = I ? I.count : P.count, m4 = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+      const parts = Array.isArray(o.material) ? g.groups : [{ start: 0, count: n, materialIndex: 0 }];
+      parts.forEach(pt => { const m = Array.isArray(o.material) ? o.material[pt.materialIndex] : o.material; if (!m || m.isMeshBasicMaterial) return;
+        const col = (m.map ? '9c4a1f' : m.color.getHexString()), id = (NAMES[key] || key) + '_' + col;
+        if (!out.has(id)) out.set(id, { id, col, tri: [] }); const T = out.get(id).tri;
+        for (let i = pt.start; i < Math.min(n, pt.start + pt.count); i++) { v.fromBufferAttribute(P, I ? I.getX(i) : i).applyMatrix4(m4); T.push(v.x * k, v.y * k, v.z * k); } }); }));
+    return [...out.values()];
+  }
+  const dl = (data, name, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  const toDAE = () => { const S = solids(), f = x => +x.toFixed(4), rgb = c => [0, 2, 4].map(i => (parseInt(c.substr(i, 2), 16) / 255).toFixed(3)).join(' ');
+    return `<?xml version="1.0" encoding="utf-8"?>\n<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">\n<asset><contributor><authoring_tool>AdHalom</authoring_tool></contributor><created>${new Date().toISOString()}</created><modified>${new Date().toISOString()}</modified><unit name="meter" meter="1"/><up_axis>Y_UP</up_axis></asset>\n`
+      + `<library_effects>${S.map(s => `<effect id="fx_${s.id}"><profile_COMMON><technique sid="c"><lambert><diffuse><color>${rgb(s.col)} 1</color></diffuse></lambert></technique></profile_COMMON></effect>`).join('')}</library_effects>\n`
+      + `<library_materials>${S.map(s => `<material id="m_${s.id}" name="${s.id}"><instance_effect url="#fx_${s.id}"/></material>`).join('')}</library_materials>\n`
+      + `<library_geometries>${S.map(s => { const n = s.tri.length / 3; return `<geometry id="g_${s.id}" name="${s.id}"><mesh><source id="p_${s.id}"><float_array id="a_${s.id}" count="${n * 3}">${s.tri.map(f).join(' ')}</float_array><technique_common><accessor source="#a_${s.id}" count="${n}" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source><vertices id="v_${s.id}"><input semantic="POSITION" source="#p_${s.id}"/></vertices><triangles material="mat" count="${n / 3}"><input semantic="VERTEX" source="#v_${s.id}" offset="0"/><p>${Array.from({ length: n }, (_, i) => i).join(' ')}</p></triangles></mesh></geometry>`; }).join('\n')}</library_geometries>\n`
+      + `<library_visual_scenes><visual_scene id="scene" name="AdHalom">${S.map(s => `<node id="n_${s.id}" name="${s.id}"><instance_geometry url="#g_${s.id}"><bind_material><technique_common><instance_material symbol="mat" target="#m_${s.id}"/></technique_common></bind_material></instance_geometry></node>`).join('')}</visual_scene></library_visual_scenes>\n<scene><instance_visual_scene url="#scene"/></scene>\n</COLLADA>\n`; };
+  // STL בינארי, במטרים, כשציר Z כלפי מעלה כמו בסקצ'אפ
+  const toSTL = () => { const T = [].concat(...solids().map(s => s.tri)), n = T.length / 9, buf = new ArrayBuffer(84 + n * 50), d = new DataView(buf); d.setUint32(80, n, true);
+    for (let t = 0, o = 84; t < n; t++, o += 50) { const q = []; for (let j = 0; j < 3; j++) q.push([T[t * 9 + j * 3], -T[t * 9 + j * 3 + 2], T[t * 9 + j * 3 + 1]]);
+      const u = q[1].map((c, i) => c - q[0][i]), w = q[2].map((c, i) => c - q[0][i]), nn = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...nn) || 1;
+      nn.forEach((c, i) => d.setFloat32(o + i * 4, c / l, true)); q.forEach((p, j) => p.forEach((c, i) => d.setFloat32(o + 12 + j * 12 + i * 4, c, true))); }
+    return buf; };
+  const exp = { toDAE, toSTL };
+  const d1 = document.createElement('button'); d1.innerHTML = "<b>הורדה לסקצ'אפ</b> · DAE"; d1.title = "סקצ'אפ במחשב: File, Import, ובוחרים COLLADA (dae)";
+  d1.onclick = () => dl(toDAE(), 'AdHalom-model.dae', 'model/vnd.collada+xml'); ui.appendChild(d1);
+  const d2 = document.createElement('button'); d2.textContent = 'הורדה · STL'; d2.title = "לסקצ'אפ בדפדפן ולהדפסה. ביבוא בוחרים יחידות: מטרים";
+  d2.onclick = () => dl(toSTL(), 'AdHalom-model.stl', 'model/stl'); ui.appendChild(d2);
   const rot = document.createElement('button'); rot.textContent = 'סיבוב אוטומטי';
   rot.onclick = () => (ctl.autoRotate = !ctl.autoRotate); ui.appendChild(rot);
   view('מבט נהג מהצומת', [20, 1.6, 26], [0, 3, 0]);
@@ -392,5 +425,5 @@ export function init(ELEMENTS, ll, adj, onAdj, design, onDesign) {
   const setAdj = a => { if (!a) return; Object.assign(A, a); sync.forEach(f => f()); applyAdj(); };
   // מיקום הידיות על המסך, לבדיקות אוטומטיות
   const handlePx = () => hg.children.filter(o => o.userData.h).map(o => { const v = o.getWorldPosition(new THREE.Vector3()).project(cam), r = renderer.domElement.getBoundingClientRect(); return [o.userData.h.id, r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; });
-  return { setSite, setAdj, handlePx };
+  return { setSite, setAdj, handlePx, exp };
 }
