@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{
-  --ink:#111;--ink2:#555;--ink3:#8a8a8a;--line:#ececec;--bg:#fff;--soft:#f6f5f2;
+  --ink:#111;--now:#33332f;--next:#7a1f2b;--ink2:#555;--ink3:#8a8a8a;--line:#ececec;--bg:#fff;--soft:#f6f5f2;
   --sea:#3a6e8c;--nahal:#7f9a45;--shefech:#b5643a;--dune:#b8955a;
   --bad:#c0392b;--good:#2e7d4f;--mark:#fff1a8;
   --f1:13px;--f2:16px;--f3:26px;--f4:42px;--f5:68px;
@@ -28,19 +28,19 @@ mark{background:var(--mark);color:inherit;padding:0 .15em}
 button{font:inherit;cursor:pointer;border:0;background:var(--soft);color:var(--ink);padding:.5em .9em;border-radius:0;transition:background .15s,box-shadow .15s,transform .1s}
 button:hover{background:#ebe9e3;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 button:active{transform:translateY(1px)}
-button.on{background:var(--ink);color:#fff}
+button.on{background:var(--now);color:#fff}
 
 /* top bar */
 header{position:fixed;inset:0 0 auto 0;height:56px;display:flex;align-items:center;gap:18px;padding:0 20px;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);z-index:50;box-shadow:0 1px 0 var(--line)}
 .logo{width:40px;height:40px;padding:2px;display:grid;place-items:center;background:#fff;position:relative}
 .logo img{width:36px;height:36px;display:block}
-.appname{font-weight:800;font-size:17px;white-space:nowrap;cursor:pointer;background:none;padding:0}
+.appname{font-weight:800;font-size:17px;white-space:nowrap;cursor:pointer;background:none;padding:0;display:inline-flex;align-items:center;gap:6px}.appname:hover{background:none;box-shadow:none;color:var(--next)}.appname svg{flex:none}
 .appname:hover{background:none;box-shadow:none}
 .appname span{font-weight:300;color:var(--ink2)}
 nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1}
-nav button{background:none;font-size:14.5px;white-space:nowrap;display:flex;align-items:center;gap:6px;color:var(--ink2)}
+nav button{background:var(--soft);box-shadow:0 1px 2px rgba(0,0,0,.1);font-size:14.5px;white-space:nowrap;display:flex;align-items:center;gap:6px;color:var(--ink2)}
 nav button svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6}
-nav button.on{background:none;color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink)}
+nav button.on{background:var(--now);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.1)}
 .sync{font-size:12px;color:var(--ink3);white-space:nowrap}
 .sync i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--good);margin-left:5px}
 .menu{position:absolute;top:44px;right:0;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.15);display:none;flex-direction:column;min-width:220px;z-index:60}
@@ -79,14 +79,14 @@ h3{font-size:var(--f2);font-weight:700;margin-bottom:4px}
 .haiku{font-weight:300;font-size:18px;line-height:1.8;color:#f3f3f3;border-right:2px solid var(--shefech);padding-right:16px;align-self:end}
 .cover .ctas{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap}
 .cover .ctas button{background:rgba(255,255,255,.14);color:#fff;backdrop-filter:blur(4px)}
-.cover .ctas button.primary{background:#fff;color:#111}
+.cover .ctas button.primary{background:var(--next);color:#fff}.cover .ctas button.primary:hover{background:#651823}
 .elements{display:flex;gap:6px;margin-top:16px}
 .elements i{width:28px;height:4px;display:block}
 
 /* vision */
 .dna{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0 26px}
-.el{padding:16px;background:var(--soft);border-top:4px solid var(--c);cursor:pointer;transition:transform .2s,box-shadow .2s}
-.el:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,.08)}
+.el{padding:16px;background:var(--soft);border-top:4px solid var(--c);cursor:pointer;transition:box-shadow .2s,background .2s}
+.el:hover{background:#efede7;box-shadow:0 8px 20px rgba(0,0,0,.12)}
 .el .n{font-size:var(--f3);font-weight:800;color:var(--c)}
 .el .k{font-size:13px;color:var(--ink2)}
 .el p{font-size:14px;margin-top:6px}
@@ -107,7 +107,7 @@ h3{font-size:var(--f2);font-weight:700;margin-bottom:4px}
 .map-box{position:relative}
 .map-tools{position:absolute;top:10px;right:10px;z-index:500;display:flex;gap:6px}
 .map-tools button{background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);font-size:14px}
-.map-tools button.on{background:var(--ink);color:#fff}
+.map-tools button.on{background:var(--now);color:#fff}
 #map.pin,#map.pin .leaflet-interactive{cursor:crosshair}
 .pin-hint{position:absolute;top:54px;right:10px;max-width:min(360px,80%);z-index:500;background:var(--mark);padding:8px 12px;font-size:14px;display:none;box-shadow:0 2px 10px rgba(0,0,0,.18)}
 .pin-hint.on{display:block}
@@ -130,11 +130,11 @@ h3{font-size:var(--f2);font-weight:700;margin-bottom:4px}
 .three-adj input{width:150px;direction:ltr}
 .three-edit{position:absolute;top:12px;left:12px;width:264px;background:rgba(255,255,255,.96);font-size:13px;line-height:1.6;padding:10px 12px;display:none;box-shadow:0 6px 24px rgba(0,0,0,.14)}
 .three-edit button{font:inherit;background:#f1efea;border:0;padding:5px 9px;cursor:pointer}
-.three-edit button:hover{background:#e4e0d6}.three-edit button.on{background:#1d1d1d;color:#fff}.three-edit button:disabled{opacity:.4;cursor:default}
+.three-edit button:hover{background:#e4e0d6}.three-edit button.on{background:var(--now);color:#fff}.three-edit button:disabled{opacity:.4;cursor:default}
 .te-tools,.te-act{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}.te-name{font-weight:700;margin-top:4px}.te-hint{font-weight:400;color:#555}
 .te-f{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;margin:5px 0}.te-f label{display:flex;align-items:center;gap:5px}
 .te-f input{width:66px;font:inherit;direction:ltr;padding:2px 4px;border:1px solid #bbb}.te-note{font-size:11.5px;color:#666}
-.three-ui button.on{background:#1d1d1d;color:#fff}
+.three-ui button.on{background:var(--now);color:#fff}
 .three-note{position:absolute;bottom:10px;right:12px;font-size:12px;color:var(--ink2);background:rgba(255,255,255,.85);padding:4px 10px}
 
 /* quotes */
@@ -192,6 +192,8 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 
 /* ask */
 .ask{background:var(--ink);color:#fff;padding:26px 30px}
+nav{gap:4px}
+.ask button.copy{background:var(--next);color:#fff}.ask button.copy:hover{background:#651823}
 .ask h2{color:#fff}
 .ask ol{padding-right:20px;margin-top:10px}
 .ask li{margin:8px 0}
@@ -226,7 +228,7 @@ aside>.rfp-btn button{background:var(--soft)}
 .cmp .fee{background:#fff;box-shadow:inset 0 0 0 1px var(--line);max-width:150px}
 .cover-logo{width:84px;height:84px;background:rgba(255,255,255,.92);padding:6px;margin-bottom:12px}
 /* feed */
-.feedbtn{background:none;font-size:14px;color:var(--ink2);position:relative}
+.feedbtn{background:var(--soft);box-shadow:0 1px 2px rgba(0,0,0,.1);display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--ink2);position:relative}
 .feedbtn span{display:none;margin-inline-start:6px;background:var(--bad);color:#fff;font-size:11px;padding:0 6px;border-radius:9px}
 .feed{position:fixed;top:56px;left:0;bottom:0;width:min(420px,100vw);background:#fff;box-shadow:8px 0 30px rgba(0,0,0,.12);z-index:80;padding:20px 22px;overflow-y:auto;transform:translateX(-105%);transition:transform .3s}
 .feed.on{transform:none}
@@ -293,9 +295,9 @@ body.present .pres-bar{display:flex}
       <button data-act="reload">רענון נתונים מהענן</button>
     </div>
   </div>
-  <button class="appname" data-go="cover">עד הלום <span>· שער הכניסה לאשדוד</span></button>
+  <button class="appname" data-go="cover" title="חזרה לכריכה"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>עד הלום <span>· שער הכניסה לאשדוד</span></button>
   <nav id="nav"></nav>
-  <button class="feedbtn" onclick="openFeed()" title="עדכונים מהמייל, Drive ו-Canva">עדכונים<span id="feedBadge"></span></button>
+  <button class="feedbtn" onclick="openFeed()" title="עדכונים מהמייל, Drive ו-Canva"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg>עדכונים<span id="feedBadge"></span></button>
   <div class="sync" id="sync"><i></i>שמור בענן</div>
 </header>
 
@@ -658,7 +660,7 @@ function go(id){
   if(!document.getElementById(id))id='cover';
   cur=id;
   document.querySelectorAll('section.page').forEach(s=>s.classList.toggle('on',s.id===id));
-  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===id));
+  document.querySelectorAll('nav button').forEach(b=>{const on=b.dataset.go===id;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
   if(location.hash.slice(1)!==id)history.replaceState(null,'','#'+id);
   if(id==='location'&&!inited.map){inited.map=1;initMap()}
   if(id==='location'&&window._map)setTimeout(()=>_map.invalidateSize(),50);
